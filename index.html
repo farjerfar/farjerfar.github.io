@@ -89,6 +89,7 @@ nav button[aria-current=true]{opacity:1;color:#0b0710;background:var(--c)}
 #intro p{margin:0 0 8px}
 #intro small{color:var(--dim);font-size:14px}
 #panel{right:16px;top:calc(var(--hh,64px) + 12px);width:min(clamp(380px,32vw,600px),calc(100% - 32px));max-height:calc(100% - var(--hh,64px) - 66px);overflow:auto;transition:opacity .45s,transform .45s}
+#panel{clip-path:inset(0 round 14px);isolation:isolate}
 #panel[hidden]{display:block;opacity:0;transform:translateX(30px);pointer-events:none;visibility:hidden}
 #panel h2{font:600 42px/1.05 'Cormorant Garamond',serif;margin:2px 0 8px;color:#fff;padding-right:30px}
 #panel .kind{color:var(--gold);font-size:14px;margin:0}
@@ -113,7 +114,7 @@ footer{position:fixed;left:16px;bottom:10px;z-index:3;font:italic 500 16px 'Corm
 footer .keys{font-style:normal;font-family:Inter,sans-serif;font-size:13px;color:#b9b4cf}
 @media(pointer:coarse),(max-width:700px){footer .keys{display:none}}
 @media(max-width:700px){
-  #panel{top:auto;bottom:12px;right:12px;left:12px;width:auto;max-height:46%;padding:16px 18px}
+  #panel{top:auto;bottom:34px;right:12px;left:12px;width:auto;max-height:46%;padding:16px 18px}
   #panel h2{font-size:32px}
   #intro{left:12px;right:12px;bottom:36px;max-width:none;padding:14px 16px}
   #intro h1{margin-bottom:6px}
@@ -1970,7 +1971,7 @@ function update(dt, t) {
     play.style.left = x + 'px'; play.style.top = y + 'px'; play.style.width = play.style.height = rad * 2 + 'px'; play.hidden = lp.z > 1;
     // the visible button sits just under the constellation name, leaving the planet clear to admire
     tmp.set(0, -1, 0).applyQuaternion(cam.quaternion).multiplyScalar((cur.nameDrop || cur.w.r * 2) + cur.w.r * .12).add(cur.g.position).project(cam);
-    playb.style.left = (tmp.x + 1) / 2 * innerWidth + 'px'; playb.style.top = Math.min(innerHeight - 56, (1 - tmp.y) / 2 * innerHeight) + 'px'; playb.hidden = tmp.z > 1;
+    playb.style.left = (tmp.x + 1) / 2 * innerWidth + 'px'; let lim = innerHeight - 56; if (innerWidth <= 700 && !panel.hidden) lim = Math.min(lim, panel.getBoundingClientRect().top - 50); playb.style.top = Math.min(lim, (1 - tmp.y) / 2 * innerHeight) + 'px'; playb.hidden = tmp.z > 1;
   } else play.hidden = playb.hidden = true;
 
   for (let i = vis.length - 1; i >= 0; i--) {
