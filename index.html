@@ -2030,7 +2030,7 @@ function update(dt, t) {
     lp.copy(cur.g.position).project(cam); tmp.set(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(cur.w.r).add(cur.g.position).project(cam);
     let x = (lp.x + 1) / 2 * innerWidth, y = (1 - lp.y) / 2 * innerHeight; const rad = Math.hypot((tmp.x - lp.x) / 2 * innerWidth, (tmp.y - lp.y) / 2 * innerHeight);
     const small = innerWidth <= 700 && !panel.hidden;
-    if (play.dataset.id !== cur.w.id || playb.dataset.small !== String(small)) { const [lt, lu] = cur.w.links[0]; play.href = playb.href = lu; playb.textContent = small ? lt.split(' ')[0] : lt; playb.dataset.small = String(small); playb.classList.toggle('corner', small); playb.style.setProperty('--c', cur.w.ui); play.dataset.id = cur.w.id; playb.setAttribute('aria-label', lt + ': ' + cur.w.name); }
+    if (play.dataset.id !== cur.w.id || playb.dataset.small !== String(small)) { const [lt, lu] = cur.w.links[0]; play.href = playb.href = lu; playb.textContent = small ? (/^(Play|Get|Follow)\b/.test(lt) ? lt.split(' ')[0] : 'itch.io') : lt; playb.dataset.small = String(small); playb.classList.toggle('corner', small); playb.style.setProperty('--c', cur.w.ui); play.dataset.id = cur.w.id; playb.setAttribute('aria-label', lt + ': ' + cur.w.name); }
     play.style.left = x + 'px'; play.style.top = y + 'px'; play.style.width = play.style.height = rad * 2 + 'px'; play.hidden = lp.z > 1;
     // the visible button sits just under the constellation name, leaving the planet clear to admire
     tmp.set(0, -1, 0).applyQuaternion(cam.quaternion).multiplyScalar((cur.nameDrop || cur.w.r * 2) + cur.w.r * .12).add(cur.g.position).project(cam);
