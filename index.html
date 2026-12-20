@@ -114,7 +114,7 @@ footer{position:fixed;left:16px;bottom:10px;z-index:3;font:italic 500 16px 'Corm
 footer .keys{font-style:normal;font-family:Inter,sans-serif;font-size:13px;color:#b9b4cf}
 @media(pointer:coarse),(max-width:700px){footer .keys{display:none}}
 @media(max-width:700px){
-  #panel{top:auto;bottom:34px;right:12px;left:12px;width:auto;max-height:46%;padding:16px 18px}
+  #panel{top:auto;bottom:34px;right:12px;left:12px;width:auto;max-height:40%;padding:16px 18px}
   #panel h2{font-size:32px}
   #intro{left:12px;right:12px;bottom:36px;max-width:none;padding:14px 16px}
   #intro h1{margin-bottom:6px}
@@ -1825,7 +1825,7 @@ function nameSky(p) {
   const half = lines.length * lh / 2 + 1; let vis = 0, kk = 0;
   scene.add(g);
   return (t, hide) => {
-    const d = cam.position.distanceTo(p.g.position), k = d * .0058 * (p === cur && intro.hidden ? 1 : intro.hidden ? .45 : .62); kk += (k - kk) * (kk ? .08 : 1); hit.scale.setScalar(Math.min(2.2, d * .0058 / kk));   // same size on screen for every name, near or far   // world size grows with distance, so names stay readable far away
+    const d = cam.position.distanceTo(p.g.position), k = d * .0058 * (p === cur && intro.hidden ? (innerWidth <= 700 ? .72 : 1) : intro.hidden ? .45 : .62); kk += (k - kk) * (kk ? .08 : 1); hit.scale.setScalar(Math.min(2.2, d * .0058 / kk));   // same size on screen for every name, near or far   // world size grows with distance, so names stay readable far away
     g.scale.setScalar(kk); g.quaternion.copy(cam.quaternion);
     tmp.set(0, -1, 0).applyQuaternion(cam.quaternion); g.position.copy(p.g.position).addScaledVector(tmp, p.w.r * 1.25 + half * kk); p.nameDrop = p.w.r * 1.25 + half * kk * 2;
     vis += ((hide ? 0 : 1) - vis) * .08; g.visible = vis > .02;
@@ -1973,12 +1973,12 @@ function update(dt, t) {
     play.style.left = x + 'px'; play.style.top = y + 'px'; play.style.width = play.style.height = rad * 2 + 'px'; play.hidden = lp.z > 1;
     // the visible button sits just under the constellation name, leaving the planet clear to admire
     tmp.set(0, -1, 0).applyQuaternion(cam.quaternion).multiplyScalar((cur.nameDrop || cur.w.r * 2) + cur.w.r * .12).add(cur.g.position).project(cam);
-    playb.style.left = (tmp.x + 1) / 2 * innerWidth + 'px'; let lim = innerHeight - 56; if (innerWidth <= 700 && !panel.hidden) lim = Math.min(lim, panel.getBoundingClientRect().top - 50); playb.style.top = Math.min(lim, (1 - tmp.y) / 2 * innerHeight) + 'px'; playb.hidden = tmp.z > 1;
+    playb.style.left = (tmp.x + 1) / 2 * innerWidth + 'px'; let lim = innerHeight - 56; if (innerWidth <= 700 && !panel.hidden) lim = Math.min(lim, panel.getBoundingClientRect().top - 46); playb.style.top = Math.min(lim, (1 - tmp.y) / 2 * innerHeight) + 'px'; playb.hidden = tmp.z > 1;
     // phones: fit planet + name + button into the strip between the menu and the panel, as big as it will go
     if (innerWidth <= 700 && !panel.hidden) {
-      const topY = y - rad, botY = (1 - tmp.y) / 2 * innerHeight + 52, r0 = hd.offsetHeight + 10, r1 = panel.getBoundingClientRect().top - 10;
+      const topY = y - rad, botY = (1 - tmp.y) / 2 * innerHeight + 44, r0 = hd.offsetHeight + 2, r1 = panel.getBoundingClientRect().top - 4;
       const span = Math.max(40, botY - topY), room = Math.max(80, r1 - r0), e = (topY + botY) / 2 - (r0 + r1) / 2;
-      mfit = Math.min(4, Math.max(.35, mfit * Math.pow(span / (room * .96), .06))); mview = Math.max(-innerHeight * .1, Math.min(innerHeight * .45, mview + e * .08));
+      mfit = Math.min(4, Math.max(.2, mfit * Math.pow(span / (room * 1.0), .08))); mview = Math.max(-innerHeight * .1, Math.min(innerHeight * .45, mview + e * .08));
     }
   } else play.hidden = playb.hidden = true;
 
