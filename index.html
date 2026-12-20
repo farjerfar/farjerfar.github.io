@@ -46,6 +46,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
   nav.open{opacity:1;visibility:visible;transform:none}
   nav button{text-align:left;min-height:44px;font-size:16px;padding:8px 14px;border-radius:10px}
 }
+
 </style>
 </head>
 <body>
@@ -136,13 +137,27 @@ footer .keys{font-style:normal;font-family:Inter,sans-serif;font-size:13px;color
 @media(pointer:coarse),(max-width:700px){footer .keys{display:none}}
 @media(max-width:700px){
   #panel{top:auto;bottom:34px;right:12px;left:12px;width:auto;max-height:40%;padding:16px 18px}
-  #panel h2{font-size:32px}
+  #panel h2{font-size:28px;margin:2px 0 4px}
+  .phead{display:flex;align-items:center;gap:16px;margin:2px 0 10px}
+  .phead .shotw{flex:none;margin:0;border-radius:10px}
+  .phead .shot{height:auto;width:auto;min-height:0;max-height:clamp(92px,17vh,170px);max-width:40vw}
+  .ptxt{flex:1;min-width:0;padding-right:30px}
+  #panel .tag{font-size:18px;margin:0}
   #intro{left:12px;right:12px;bottom:36px;max-width:none;padding:14px 16px}
   #intro h1{margin-bottom:6px}
   #intro small{display:none}
   #intro h1{font-size:32px}
   footer{left:14px;bottom:8px;font-size:14px}
   .brand{font-size:20px}
+}
+@media(max-width:440px){
+  header{gap:8px;padding:8px 10px}
+  #burg{max-width:34vw;padding:0 12px 0 10px}
+  .phead{gap:12px}
+  .phead .shot{max-height:96px;max-width:34vw}
+  #panel h2{font-size:24px}
+  #panel .tag{font-size:16px}
+  #panel .kind{font-size:12px}
 }
 </style>
 <section id="intro" class="card">
@@ -257,7 +272,7 @@ function setNav(id) {
 let panelOpen = false, mfit = 1, mview = 0, mviewx = 0; const hd = document.querySelector('header'); let nmV;
 function showPanel(p) {
   const w = p.w;
-  $('#pbody').innerHTML = (w.gif ? `<div class="shotw"><img class="shot" src="${esc(w.gif)}" alt="${esc(w.name)}, animated preview"><canvas class="crt" aria-hidden="true"></canvas></div>` : '') + (w.kind ? `<p class="kind">${esc(w.kind)}</p>` : '') + `<h2>${esc(w.name)}</h2><p class="tag">${esc(w.tag)}</p>` +
+  $('#pbody').innerHTML = `<div class="phead">` + (w.gif ? `<div class="shotw"><img class="shot" src="${esc(w.gif)}" alt="${esc(w.name)}, animated preview"><canvas class="crt" aria-hidden="true"></canvas></div>` : '') + `<div class="ptxt">` + (w.kind ? `<p class="kind">${esc(w.kind)}</p>` : '') + `<h2>${esc(w.name)}</h2><p class="tag">${esc(w.tag)}</p></div></div>` +
     (w.p ? `<p>${esc(w.p)}</p>` : '') +
     (w.facts ? `<ul>${w.facts.map(([a, b]) => `<li>${esc(a)}: <b>${esc(b)}</b></li>`).join('')}</ul>` : '') +
     w.links.slice(1).map(([t, u], i) => `<a class="go alt" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('') +
