@@ -1874,7 +1874,7 @@ function nameSky(p) {
   const half = lines.length * lh / 2 + 1; let vis = 0, kk = 0;
   scene.add(g);
   return (t, hide) => {
-    const d = cam.position.distanceTo(p.g.position); let k = d * .0058 * (p === cur && intro.hidden ? (innerWidth <= 700 ? .72 : 1) : intro.hidden ? .45 : .62); { const wpp = 2 * d * Math.tan(cam.fov * Math.PI / 360) / innerHeight, wpx = maxW * k / wpp; if (wpx > innerWidth * .92) k *= innerWidth * .92 / wpx; } kk += (k - kk) * (kk ? .08 : 1); hit.scale.setScalar(Math.min(2.2, d * .0058 / kk));   // same size on screen for every name, near or far   // world size grows with distance, so names stay readable far away
+    const d = cam.position.distanceTo(p.g.position); let k = d * .0058 * (p === cur && intro.hidden ? (innerWidth <= 700 ? .72 : 1) : intro.hidden ? .45 : .62); { const wpp = 2 * d * Math.tan(cam.fov * Math.PI / 360) / innerHeight, wpx = maxW * k / wpp; const fw = p === cur && panelOpen && innerWidth > 700 ? Math.max(200, panel.getBoundingClientRect().left - 30) : innerWidth * .92; if (wpx > fw) k *= fw / wpx; } kk += (k - kk) * (kk ? .08 : 1); hit.scale.setScalar(Math.min(2.2, d * .0058 / kk));   // same size on screen for every name, near or far   // world size grows with distance, so names stay readable far away
     g.scale.setScalar(kk); g.quaternion.copy(cam.quaternion);
     tmp.set(0, -1, 0).applyQuaternion(cam.quaternion); g.position.copy(p.g.position).addScaledVector(tmp, p.w.r * 1.25 + half * kk); p.nameDrop = p.w.r * 1.25 + half * kk * 2;
     vis += ((hide ? 0 : 1) - vis) * .08; g.visible = vis > .02;
@@ -2001,14 +2001,14 @@ function update(dt, t) {
     const wd = innerWidth > 700, vf = panelOpen && !wd ? .95 : .95, hf = panelOpen && wd ? Math.max(.4, (innerWidth - panel.offsetWidth - 20) / innerWidth) : .95;
     const th = Math.tan(cam.fov * Math.PI / 360), half = Math.min(Math.atan(th * vf), Math.atan(th * cam.aspect * hf));
     const ext = {'chroneometrie': 1.5, 'swarm-him-down': 1.4, 'muga': 1.35}[cur.w.id] || 1.05, tight = .62 + (panelOpen && wd && hf < .62 ? (.62 - hf) * .5 : 0);
-    const rho = Math.max(look.distanceTo(C) + cur.w.r * (wd ? ext : 1.05), look.distanceTo(pos) + 2), need = rho / Math.sin(half) * tight * (panelOpen && !wd ? mfit : 1);
+    const rho = Math.max(look.distanceTo(C) + cur.w.r * (wd ? ext : 1.05), look.distanceTo(pos) + 2), need = rho / Math.sin(half) * tight * (panelOpen ? mfit : 1);
     const off = lp.subVectors(want, look), dl = off.length(); if (dl < need) want.copy(look).addScaledVector(off, need / dl);
   } else { const far = cam.aspect < 1 ? 1.8 : 1; sideV.crossVectors(fwd, UP).normalize(); want.copy(pos).addScaledVector(fwd, -10 * far).addScaledVector(sideV, 6 * far); want.y += 3.4 * far; look.copy(pos).addScaledVector(fwd, 6); }
   const k = 1 - Math.exp(-dt * (st === 'travel' ? 5 : 2.4)); cam.position.lerp(want, k); camLook.lerp(look, k); cam.lookAt(camLook);
   sky.position.copy(cam.position);
 
   const wide = innerWidth > 700;
-  view.x += ((panelOpen && wide ? panel.offsetWidth / 2 : !intro.hidden && wide ? 140 : panelOpen && !wide ? mviewx : 0) - view.x) * k; view.y += ((!intro.hidden && !wide ? innerHeight * .2 : panelOpen && !wide ? mview : 0) - view.y) * k;
+  view.x += ((panelOpen ? mviewx : !intro.hidden && wide ? 140 : 0) - view.x) * k; view.y += ((panelOpen ? mview : !intro.hidden && !wide ? innerHeight * .2 : 0) - view.y) * k;
   cam.setViewOffset(innerWidth, innerHeight, view.x, view.y, innerWidth, innerHeight);
 
   { const pxs = ren.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); skyMats.forEach(m => { m.uniforms.t.value = t; m.uniforms.px.value = ren.domElement.height / 2; }); }
@@ -2038,14 +2038,16 @@ function update(dt, t) {
     if (small) { const pt = panel.getBoundingClientRect().top; playb.style.left = innerWidth - 14 - playb.offsetWidth / 2 + 'px'; const nb = (1 - tmp.y) / 2 * innerHeight; playb.style.top = Math.max(hd.offsetHeight + 8, Math.min(pt - playb.offsetHeight - 10, nb - playb.offsetHeight)) + 'px'; playb.hidden = false; }   // phones: a short "Play" tucked in the empty corner above the panel
     else { playb.style.left = (tmp.x + 1) / 2 * innerWidth + 'px'; let lim = innerHeight - 56; playb.style.top = Math.min(lim, (1 - tmp.y) / 2 * innerHeight) + 'px'; playb.hidden = tmp.z > 1; }
     // phones: fit planet + name + button into the strip between the menu and the panel, as big as it will go
-    if (innerWidth <= 700 && !panel.hidden) {
-      const topY = y - rad, botY = (1 - tmp.y) / 2 * innerHeight + 6, r0 = hd.offsetHeight + 2, r1 = panel.getBoundingClientRect().top - 4;
+    // (desktop too: the free area is then everything left of the panel, above the footer)
+    if (!panel.hidden) {
+      const pr = panel.getBoundingClientRect(), sm = innerWidth <= 700, xL = 12, xR = sm ? innerWidth - 12 : pr.left - 14;
+      const topY = y - rad, botY = (1 - tmp.y) / 2 * innerHeight + (sm ? 6 : 62), r0 = hd.offsetHeight + 2, r1 = sm ? pr.top - 4 : innerHeight - 40;
       const span = Math.max(40, botY - topY), room = Math.max(80, r1 - r0), e = (topY + botY) / 2 - (r0 + r1) / 2;
-      const hw = rad * (cur.w.id === 'swarm-him-down' ? 3.8 : cur.w.id === 'chroneometrie' ? 4.2 : cur.w.id === 'muga' ? 3.6 : 3.2) / 2;
+      const hw = rad * (cur.w.id === 'swarm-him-down' ? 3.8 : cur.w.id === 'chroneometrie' ? 4.2 : cur.w.id === 'muga' ? 4.1 : 3.2) / 2;
       // the ship belongs in the picture too: frame the planet and the ship together, side to side
       shV = shV || new T.Vector3(); shV.copy(ship.position).project(cam); const sx = (shV.x + 1) / 2 * innerWidth, sr = Math.max(34, rad * .55);
-      const L = Math.min(x - hw, sx - sr), R = Math.max(x + hw, sx + sr), wide = (R - L) / (innerWidth * .94);
-      mviewx = Math.max(-innerWidth * .35, Math.min(innerWidth * .35, mviewx + ((L + R) / 2 - innerWidth / 2) * .08)); mfit = Math.min(4, Math.max(.2, mfit * Math.pow(Math.max(span / room, wide), .08))); mview = Math.max(-innerHeight * .1, Math.min(innerHeight * .45, mview + e * .08));
+      const L = Math.min(x - hw, sx - sr), R = Math.max(x + hw, sx + sr), wide = (R - L) / ((xR - xL) * .96);
+      mviewx = Math.max(-innerWidth * .5, Math.min(innerWidth * .5, mviewx + ((L + R) / 2 - (xL + xR) / 2) * .08)); mfit = Math.min(4, Math.max(.2, mfit * Math.pow(Math.max(span / room, wide), .08))); mview = Math.max(-innerHeight * .1, Math.min(innerHeight * .45, mview + e * .08));
     }
   } else play.hidden = playb.hidden = true;
 
