@@ -237,7 +237,7 @@ function setNav(id) {
     if (on && nav.scrollWidth > nav.clientWidth + 2) nav.scrollTo({left: nav.scrollLeft + b.getBoundingClientRect().left - nav.getBoundingClientRect().left - 14, behavior: 'smooth'});
   });
 }
-let panelOpen = false, mfit = 1, mview = 0; const hd = document.querySelector('header'); let nmV;
+let panelOpen = false, mfit = 1, mview = 0, mviewx = 0; const hd = document.querySelector('header'); let nmV;
 function showPanel(p) {
   const w = p.w;
   $('#pbody').innerHTML = (w.gif ? `<div class="shotw"><img class="shot" src="${esc(w.gif)}" alt="${esc(w.name)}, animated preview"><canvas class="crt" aria-hidden="true"></canvas></div>` : '') + (w.kind ? `<p class="kind">${esc(w.kind)}</p>` : '') + `<h2>${esc(w.name)}</h2><p class="tag">${esc(w.tag)}</p>` +
@@ -1829,7 +1829,7 @@ function nameSky(p) {
   const half = lines.length * lh / 2 + 1; let vis = 0, kk = 0;
   scene.add(g);
   return (t, hide) => {
-    const d = cam.position.distanceTo(p.g.position), k = d * .0058 * (p === cur && intro.hidden ? (innerWidth <= 700 ? .72 : 1) : intro.hidden ? .45 : .62); kk += (k - kk) * (kk ? .08 : 1); hit.scale.setScalar(Math.min(2.2, d * .0058 / kk));   // same size on screen for every name, near or far   // world size grows with distance, so names stay readable far away
+    const d = cam.position.distanceTo(p.g.position); let k = d * .0058 * (p === cur && intro.hidden ? (innerWidth <= 700 ? .72 : 1) : intro.hidden ? .45 : .62); { const wpp = 2 * d * Math.tan(cam.fov * Math.PI / 360) / innerHeight, wpx = maxW * k / wpp; if (wpx > innerWidth * .92) k *= innerWidth * .92 / wpx; } kk += (k - kk) * (kk ? .08 : 1); hit.scale.setScalar(Math.min(2.2, d * .0058 / kk));   // same size on screen for every name, near or far   // world size grows with distance, so names stay readable far away
     g.scale.setScalar(kk); g.quaternion.copy(cam.quaternion);
     tmp.set(0, -1, 0).applyQuaternion(cam.quaternion); g.position.copy(p.g.position).addScaledVector(tmp, p.w.r * 1.25 + half * kk); p.nameDrop = p.w.r * 1.25 + half * kk * 2;
     vis += ((hide ? 0 : 1) - vis) * .08; g.visible = vis > .02;
@@ -1906,10 +1906,19 @@ addEventListener('keydown', e => {
 /* picking */
 const ray = new T.Raycaster(), mv = new T.Vector2(); let down = null;
 ren.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+ren.domElement.addEventListener('pointercancel', () => { down = null; });
+const pkV = new T.Vector3();
 ren.domElement.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   mv.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv, cam);
-  const h = ray.intersectObjects(pickables).find(x => { let o = x.object; while (o) { if (!o.visible) return false; o = o.parent; } return true; }); if (h) to(h.object.userData.id);
+  const d0 = down; down = null;
+  const h = ray.intersectObjects(pickables).find(x => { let o = x.object; while (o) { if (!o.visible) return false; o = o.parent; } return true; }); if (h) { to(h.object.userData.id); return; }
+  // missed by a hair? take the nearest world on screen, with a generous ring around each (moving targets are hard to hit with a thumb)
+  let best = null, bs = 1e9; const f = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360);
+  planets.forEach(p => { if (!p.g.visible || (p.vis !== undefined && p.vis < .5)) return; pkV.copy(p.g.position).project(cam); if (pkV.z > 1) return;
+    const x = (pkV.x + 1) / 2 * innerWidth, y = (1 - pkV.y) / 2 * innerHeight, r = p.w.r / cam.position.distanceTo(p.g.position) * f, dd = Math.hypot(x - e.clientX, y - e.clientY);
+    if (dd < r * 1.35 + 30 && dd / (r + 30) < bs) { bs = dd / (r + 30); best = p; } });
+  if (best) to(best.w.id);
 });
 ren.domElement.addEventListener('pointermove', e => {
   mv.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv, cam);
@@ -1929,7 +1938,7 @@ function update(dt, t) {
     pos.set(C.x + Math.cos(orbitA) * rr, C.y + 2 + Math.sin((orbitA - orbitA0) * 2) * 1.5, C.z + Math.sin(orbitA) * rr);
     dir.set(-Math.sin(orbitA), Math.cos((orbitA - orbitA0) * 2) * .06, Math.cos(orbitA)).normalize();
   } else {
-    idleA += dt * .07; pos.set(Math.cos(idleA) * 40, 8 + Math.sin(idleA * 3) * 3, Math.sin(idleA) * 40);
+    if (!down) idleA += dt * .07; pos.set(Math.cos(idleA) * 40, 8 + Math.sin(idleA * 3) * 3, Math.sin(idleA) * 40);
     dir.set(-Math.sin(idleA), Math.cos(idleA * 3) * .09, Math.cos(idleA)).normalize();
   }
   fwd.lerp(dir, 1 - Math.exp(-dt * 6)).normalize();
@@ -1953,7 +1962,7 @@ function update(dt, t) {
   sky.position.copy(cam.position);
 
   const wide = innerWidth > 700;
-  view.x += ((panelOpen && wide ? panel.offsetWidth / 2 : !intro.hidden && wide ? 140 : 0) - view.x) * k; view.y += ((!intro.hidden && !wide ? innerHeight * .2 : panelOpen && !wide ? mview : 0) - view.y) * k;
+  view.x += ((panelOpen && wide ? panel.offsetWidth / 2 : !intro.hidden && wide ? 140 : panelOpen && !wide ? mviewx : 0) - view.x) * k; view.y += ((!intro.hidden && !wide ? innerHeight * .2 : panelOpen && !wide ? mview : 0) - view.y) * k;
   cam.setViewOffset(innerWidth, innerHeight, view.x, view.y, innerWidth, innerHeight);
 
   { const pxs = ren.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); skyMats.forEach(m => { m.uniforms.t.value = t; m.uniforms.px.value = ren.domElement.height / 2; }); }
@@ -1963,11 +1972,13 @@ function update(dt, t) {
     if (cur && p !== cur && intro.hidden) {
       const d1 = blkL.set(cam.position, cur.g.position).closestPointToPoint(p.g.position, true, blkP).distanceTo(p.g.position),
             d2 = blkL.set(cam.position, ship.position).closestPointToPoint(p.g.position, true, blkP).distanceTo(p.g.position), d = Math.min(d1, d2);
-      if (p.g.visible && d < p.w.r * 1.45 + 1) p.g.visible = false; else if (!p.g.visible && d > p.w.r * 1.8 + 2) p.g.visible = true;
-    } else p.g.visible = true;
+      if (p.want !== false && d < p.w.r * 1.45 + 1) p.want = false; else if (p.want === false && d > p.w.r * 1.8 + 2) p.want = true;
+    } else p.want = true;
+    p.vis = p.vis === undefined ? 1 : p.vis + ((p.want === false ? 0 : 1) - p.vis) * Math.min(1, dt * 5);
+    { const e = p.vis * p.vis * (3 - 2 * p.vis); p.g.scale.setScalar(Math.max(.001, e)); p.g.visible = p.vis > .01; }
     let under = false;
     if (p !== cur && p.nameDrop) { nmV = nmV || new T.Vector3(); nmV.set(0, -1, 0).applyQuaternion(cam.quaternion).multiplyScalar(p.nameDrop * .8).add(p.g.position).project(cam); under = nmV.z < 1 && (1 - nmV.y) / 2 * innerHeight < hd.offsetHeight + 24; }
-    p.name(t, !p.g.visible || under);
+    p.name(t, p.want === false || !p.g.visible || under);
   });
   // the selected world itself is the link: an invisible disc over the planet, with the play button in its middle
   if (cur && st === 'orbit' && panelOpen) {
@@ -1982,7 +1993,7 @@ function update(dt, t) {
     if (innerWidth <= 700 && !panel.hidden) {
       const topY = y - rad, botY = (1 - tmp.y) / 2 * innerHeight + 44, r0 = hd.offsetHeight + 2, r1 = panel.getBoundingClientRect().top - 4;
       const span = Math.max(40, botY - topY), room = Math.max(80, r1 - r0), e = (topY + botY) / 2 - (r0 + r1) / 2;
-      mfit = Math.min(4, Math.max(.2, mfit * Math.pow(span / (room * 1.0), .08))); mview = Math.max(-innerHeight * .1, Math.min(innerHeight * .45, mview + e * .08));
+      const wide = rad * (cur.w.id === 'swarm-him-down' ? 3.6 : cur.w.id === 'chroneometrie' ? 3.2 : 2.9) / (innerWidth * .96); mviewx = Math.max(-innerWidth * .3, Math.min(innerWidth * .3, mviewx + (x - innerWidth / 2) * .08)); mfit = Math.min(4, Math.max(.2, mfit * Math.pow(Math.max(span / room, wide), .08))); mview = Math.max(-innerHeight * .1, Math.min(innerHeight * .45, mview + e * .08));
     }
   } else play.hidden = playb.hidden = true;
 
