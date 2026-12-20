@@ -136,7 +136,7 @@ footer{position:fixed;left:16px;bottom:10px;z-index:3;font:italic 500 16px 'Corm
 footer .keys{font-style:normal;font-family:Inter,sans-serif;font-size:13px;color:#b9b4cf}
 @media(pointer:coarse),(max-width:700px){footer .keys{display:none}}
 @media(max-width:700px){
-  #panel{top:auto;bottom:34px;right:12px;left:12px;width:auto;max-height:40%;padding:16px 18px}
+  #panel{top:auto;bottom:34px;right:12px;left:12px;width:auto;max-height:52%;padding:16px 18px}
   #panel h2{font-size:28px;margin:2px 0 4px}
   .phead{display:flex;align-items:center;gap:16px;margin:2px 0 10px}
   .phead .shotw{flex:none;margin:0;border-radius:10px}
@@ -2034,7 +2034,7 @@ function update(dt, t) {
     play.style.left = x + 'px'; play.style.top = y + 'px'; play.style.width = play.style.height = rad * 2 + 'px'; play.hidden = lp.z > 1;
     // the visible button sits just under the constellation name, leaving the planet clear to admire
     tmp.set(0, -1, 0).applyQuaternion(cam.quaternion).multiplyScalar((cur.nameDrop || cur.w.r * 2) + cur.w.r * .12).add(cur.g.position).project(cam);
-    if (small) { const pt = panel.getBoundingClientRect().top; playb.style.left = innerWidth - 14 - playb.offsetWidth / 2 + 'px'; playb.style.top = pt - playb.offsetHeight - 10 + 'px'; playb.hidden = false; }   // phones: a short "Play" tucked in the empty corner above the panel
+    if (small) { const pt = panel.getBoundingClientRect().top; playb.style.left = innerWidth - 14 - playb.offsetWidth / 2 + 'px'; const nb = (1 - tmp.y) / 2 * innerHeight; playb.style.top = Math.max(hd.offsetHeight + 8, Math.min(pt - playb.offsetHeight - 10, nb - playb.offsetHeight)) + 'px'; playb.hidden = false; }   // phones: a short "Play" tucked in the empty corner above the panel
     else { playb.style.left = (tmp.x + 1) / 2 * innerWidth + 'px'; let lim = innerHeight - 56; playb.style.top = Math.min(lim, (1 - tmp.y) / 2 * innerHeight) + 'px'; playb.hidden = tmp.z > 1; }
     // phones: fit planet + name + button into the strip between the menu and the panel, as big as it will go
     if (innerWidth <= 700 && !panel.hidden) {
