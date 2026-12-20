@@ -316,7 +316,10 @@ function decodeGif(buf) {
 }
 function crt() {
   const cv = $('#pbody .crt'), img = $('#pbody .shot'); crtRun++; if (!cv) return;
-  const gl = cv.getContext('webgl', {premultipliedAlpha: false}); if (!gl) { cv.remove(); return; }
+  const gl = cv.getContext('webgl', {premultipliedAlpha: false}); if (!gl || gl.isContextLost()) { cv.remove(); return; }
+  // if the CRT layer ever fails (lost context, a restored tab, a slow decode), drop it: the plain animated GIF underneath shows instead of a black box
+  let drawn = false; cv.addEventListener('webglcontextlost', () => cv.remove(), {once: true});
+  setTimeout(() => { if (!drawn && cv.isConnected) cv.remove(); }, 3500);
   const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; }, pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; v.y = 1. - v.y; gl_Position = vec4(p, 0., 1.); }'));
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec2 v; uniform sampler2D tx; uniform vec2 src, res; uniform float t;
@@ -348,17 +351,21 @@ function crt() {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); let shown = -1; const t0 = performance.now();
     const frame = ts => {
       if (id !== crtRun || !cv.isConnected || panel.hidden) return;
+      if (gl.isContextLost()) { cv.remove(); return; }
       const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), W = Math.round(r.width * d), H = Math.round(r.height * d);
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       let e = (ts - t0) % G.total, i = 0; while (i < G.frames.length - 1 && e >= G.frames[i].d) { e -= G.frames[i].d; i++; }
       if (i !== shown) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, G.W, G.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(G.frames[i].px.buffer)); shown = i; }
       gl.viewport(0, 0, W, H); gl.uniform2f(uS, G.W, G.H); gl.uniform2f(uR, W, H); gl.uniform1f(uT, ts / 1000);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawn = true;
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }).catch(() => cv.remove());
 }
+// a tab coming back (restored, or from the back/forward cache) gets a fresh CRT run
+addEventListener('pageshow', () => { if (!panel.hidden) crt(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !panel.hidden) crt(); });
 function hidePanel() { panel.hidden = true; panelOpen = false; }
 $('#close').onclick = hidePanel;
 
