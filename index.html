@@ -32,7 +32,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 #burg{display:none}
-@media(max-width:600px),(max-width:900px) and (orientation:portrait){
+@media(max-width:1180px){
   #burg{display:flex;align-items:center;gap:9px;flex:none;margin-left:auto;height:40px;padding:0 14px 0 12px;border-radius:999px;border:1px solid #ffffff40;background:#0c0a18cc;color:var(--c,#e8e2d0);font:500 15px/1 Inter,sans-serif;cursor:pointer;backdrop-filter:blur(4px);max-width:46vw}
   #burgName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #burg .bars,#burg .bars::before,#burg .bars::after{display:block;width:16px;height:2px;border-radius:2px;background:currentColor;position:relative;transition:transform .2s,opacity .2s}
@@ -110,7 +110,7 @@ nav button[aria-current=true]{opacity:1;color:#0b0710;background:var(--c)}
 #intro h1{font:600 42px/1.05 'Cormorant Garamond',serif;margin:0 0 10px;color:#fff}
 #intro p{margin:0 0 8px}
 #intro small{color:var(--dim);font-size:14px}
-#panel{right:16px;top:calc(var(--hh,64px) + 12px);width:min(clamp(380px,32vw,600px),calc(100% - 32px));max-height:calc(100% - var(--hh,64px) - 66px);overflow:auto;transition:opacity .45s,transform .45s}
+#panel{right:16px;top:calc(var(--hh,64px) + 12px);width:min(clamp(330px,32vw,600px),calc(100% - 32px));max-height:calc(100% - var(--hh,64px) - 66px);overflow:auto;transition:opacity .45s,transform .45s}
 #panel{clip-path:inset(0 round 14px);isolation:isolate}
 #panel[hidden]{display:block;opacity:0;transform:translateX(30px);pointer-events:none;visibility:hidden}
 #panel h2{font:600 42px/1.05 'Cormorant Garamond',serif;margin:2px 0 8px;color:#fff;padding-right:30px}
@@ -128,7 +128,7 @@ nav button[aria-current=true]{opacity:1;color:#0b0710;background:var(--c)}
 .go.off{opacity:.38;cursor:default;filter:grayscale(1)}
 .go.alt{background:none;color:var(--gold);border:1px solid var(--line)}
 .shotw{position:relative;display:table;margin:26px auto 12px;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #ffffff1a,0 8px 30px #0008}
-.shot{display:block;max-width:100%;height:clamp(130px,min(32vh,30vw),440px);width:auto;image-rendering:pixelated}
+.shot{display:block;max-width:100%;height:clamp(120px,min(30vh,22vw),440px);width:auto;image-rendering:pixelated}
 .crt{position:absolute;inset:0;width:100%;height:100%}
 @media(max-width:700px){.shot{height:19vh;min-height:110px}}
 #close{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;background:none;border:0;color:var(--dim);font-size:24px;cursor:pointer}
@@ -2000,7 +2000,8 @@ function update(dt, t) {
     // frame it: back off until the planet, its starry name and the ship all fit in the part of the screen the panel leaves free
     const wd = innerWidth > 700, vf = panelOpen && !wd ? .95 : .95, hf = panelOpen && wd ? Math.max(.4, (innerWidth - panel.offsetWidth - 20) / innerWidth) : .95;
     const th = Math.tan(cam.fov * Math.PI / 360), half = Math.min(Math.atan(th * vf), Math.atan(th * cam.aspect * hf));
-    const rho = Math.max(look.distanceTo(C) + cur.w.r * 1.05, look.distanceTo(pos) + 2), need = rho / Math.sin(half) * .62 * (panelOpen && !wd ? mfit : 1);
+    const ext = {'chroneometrie': 1.5, 'swarm-him-down': 1.4, 'muga': 1.35}[cur.w.id] || 1.05, tight = .62 + (panelOpen && wd && hf < .62 ? (.62 - hf) * .5 : 0);
+    const rho = Math.max(look.distanceTo(C) + cur.w.r * (wd ? ext : 1.05), look.distanceTo(pos) + 2), need = rho / Math.sin(half) * tight * (panelOpen && !wd ? mfit : 1);
     const off = lp.subVectors(want, look), dl = off.length(); if (dl < need) want.copy(look).addScaledVector(off, need / dl);
   } else { const far = cam.aspect < 1 ? 1.8 : 1; sideV.crossVectors(fwd, UP).normalize(); want.copy(pos).addScaledVector(fwd, -10 * far).addScaledVector(sideV, 6 * far); want.y += 3.4 * far; look.copy(pos).addScaledVector(fwd, 6); }
   const k = 1 - Math.exp(-dt * (st === 'travel' ? 5 : 2.4)); cam.position.lerp(want, k); camLook.lerp(look, k); cam.lookAt(camLook);
