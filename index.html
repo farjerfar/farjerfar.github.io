@@ -641,7 +641,14 @@ W.forEach((w, i) => {
     const hand = (len, hex, core, st = 0) => { const hp = new T.Group(); cg.add(hp); const c3 = lin(hex);
       [[core, 1], [core * 3.5, .35], [core * 8, .12]].forEach(([wd, op]) => { const mm = new T.Mesh(new T.BoxGeometry(wd, wd, len - st), new T.MeshBasicMaterial({color: c3, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false})); mm.position.z = (len + st) / 2; hp.add(mm); });
       const tg = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: c3, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false})); tg.position.z = len; tg.scale.setScalar(3.2); hp.add(tg); return hp; };
-    const st0 = w.extra === 'gears' ? w.r * 1.12 : 0;     // on the crystal, the needles begin outside it and sweep the band between the movement and the ring
+    const st0 = 0;
+    if (w.extra === 'gears') {      // a gold spoke through the heart of the crystal, the axis both needles turn on, anchored above and below
+      const h = w.r * 1.16, sp = new T.Mesh(new T.CylinderGeometry(.2, .2, h * 2, 10), gm); cg.add(sp);
+      [-1, 1].forEach(sg => { const an = new T.Group(); an.position.y = sg * h; cg.add(an);
+        const cap = new T.Mesh(new T.ConeGeometry(.65, 1.5, 8), gm); cap.position.y = sg * .75; cap.rotation.x = sg > 0 ? 0 : Math.PI; an.add(cap);
+        const ball = new T.Mesh(new T.SphereGeometry(.5, 12, 8), gm); an.add(ball);
+        const coll = new T.Mesh(new T.TorusGeometry(.7, .14, 6, 20), gm); coll.rotation.x = Math.PI / 2; coll.position.y = -sg * .35; an.add(coll); });
+    }
     const blueH = hand(rr * .98, 0x3f7cff, .17, st0), redH = hand(st0 ? rr * .8 : rr * .62, 0xff2a40, .22, st0);
     const hubG = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: lin(0xb060ff), transparent: true, depthWrite: false, blending: T.AdditiveBlending})); hubG.scale.setScalar(2.6); cg.add(hubG);
     p.anim.push(dt => { blueH.rotation.y -= dt * .6; redH.rotation.y -= dt * .15; });      // blue sweeps round, red follows four times slower
