@@ -909,9 +909,10 @@ W.forEach((w, i) => {
     const glints = [...Array(12)].map((_, k) => { const sp = new T.Sprite(new T.SpriteMaterial({map: xTex, color: lin(0xfff4d8), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false})); sp.renderOrder = 6; gearsG.add(sp); return {sp, t: rr() * 3, per: 1.6 + rr() * 2.5}; });
     const placeGlint = o => { const [c2, r2, z2] = spots[Math.floor(rr() * spots.length)], a = rr() * 6.283; o.sp.position.set(c2.x + Math.cos(a) * r2, c2.y + Math.sin(a) * r2, z2 + R0 * .03); o.sp.material.rotation = rr() * .8; };
     glints.forEach(placeGlint);
-    const rE = 1, rF = rE * 48 / 7, rT = rF * 54 / 8, rC = rT * 60 / 8, rB = rC * 72 / 12;
+    // true ratios would leave the big wheels frozen to the eye (the centre wheel turns once an hour), so the steps are softened: every wheel visibly works, the small ones fastest
+    const sq = v => Math.pow(v, .5), rE = 1, rF = rE * sq(48 / 7), rT = rF * sq(54 / 8), rC = rT * sq(60 / 8), rB = rC * sq(72 / 12);
     const gears = [];
-    const tickHz = 2.5; let escA = 0, lastBeat = -1;
+    const tickHz = 2.5; let escA = 0, escT = 0, escV = 0, lastBeat = -1, forkS = 1;
     const setTrain = a => { eWh.rotation.z = a; [[ePin, 1], [fWh, -rF], [fPin, -rF], [tWh, rT], [tPin, rT], [cWh, -rC], [cPin, -rC]].forEach(([o, r]) => o.rotation.z = a / r * (r > 0 ? 1 : 1)); fWh.rotation.z = fPin.rotation.z = -a / rF; tWh.rotation.z = tPin.rotation.z = a / rT; cWh.rotation.z = cPin.rotation.z = -a / rC; barrel.rotation.z = barrelDrum.rotation.y = a / rB; };
     // the crystal: a faceted shell, nearly clear, with bright edges
     // Swarovski-like crystal: clear, with an 'Aurora Borealis' thin-film coating (interference colours that shift with angle),
@@ -984,8 +985,11 @@ W.forEach((w, i) => {
     };
     tracers.forEach(lay);
     p.anim.push((dt, t) => {
-      { const beat = Math.floor(t * tickHz * 2); if (beat !== lastBeat) { lastBeat = beat; escA -= 6.283 / 30; } }
-      const ph = t * tickHz * Math.PI; balance.rotation.z = Math.sin(ph) * 2.4; fork.rotation.z = Math.max(-.12, Math.min(.12, Math.sin(ph) * .5));
+      // each beat: the balance swings through centre, the fork snaps across, the escape wheel leaps one half-tooth and recoils a hair, the whole train jolts with it
+      { const beat = Math.floor(t * tickHz * 2); if (beat !== lastBeat) { lastBeat = beat; escT -= 6.283 / 30; forkS = beat % 2 ? 1 : -1; } }
+      { const h = Math.min(dt, 1 / 30); escV += ((escT - escA) * 1400 - escV * 34) * h; escA += escV * h; }
+      const ph = t * tickHz * 2 * Math.PI; balance.rotation.z = Math.sin(ph) * 2.6; balance.position.z = L(5) + Math.sin(ph * 2) * m * .15;
+      fork.rotation.z += (forkS * .13 - fork.rotation.z) * Math.min(1, dt * 40);
       setTrain(escA);
       glints.forEach(o => { o.t += dt; if (o.t > o.per) { o.t = 0; placeGlint(o); } const f = Math.max(0, Math.sin(Math.min(1, o.t / .45) * Math.PI)); o.sp.scale.setScalar(R0 * .14 * f + .001); o.sp.material.opacity = f; });
       faceT.lookAt(cam.position); faceT.quaternion.multiply(tilt); gearsG.quaternion.slerp(faceT.quaternion, 1 - Math.exp(-dt * .6));     // the dial turns lazily to face whoever looks
