@@ -881,6 +881,12 @@ W.forEach((w, i) => {
     const tPin = wheel(8, THIRD, L(1), steel), tWh = wheel(54, THIRD, L(2), brass2);
     const fPin = wheel(8, FOURTH, L(2), steel), fWh = wheel(48, FOURTH, L(3), brass);
     const ePin = wheel(7, ESC, L(3), steel);
+    // the lower half: motion works and keyless works, so the whole dial is alive, with two wheels set at other angles for depth
+    const MW1 = at(C0, 282, 50 * m), mw1 = wheel(40, MW1, L(1), brass2), MW2 = at(MW1, 228, 30 * m), mw2 = wheel(20, MW2, L(1), steel);
+    const RAT = at(MW2, 300, 24 * m), rat = wheel(28, RAT, L(1), brass);
+    const CRW = at(C0, 250, 66 * m), crown = wheel(30, CRW, L(3), brass2, R0 * .05); crown.rotation.x = Math.PI / 2 * .85;
+    const TLT = at(C0, 318, 64 * m), tilted = wheel(24, TLT, L(2), steel, R0 * .05); tilted.rotation.y = .9;
+    const extras = [[mw1, 4], [mw2, -2], [rat, 2.9], [crown, 2.3], [tilted, -2.6]];
     // escape wheel: fifteen club teeth
     const es = new T.Shape(), eR = 10 * m;
     for (let k = 0; k < 15; k++) { const a = k / 15 * 6.283, d = 6.283 / 15; es[k ? 'lineTo' : 'moveTo'](Math.cos(a) * eR * .72, Math.sin(a) * eR * .72); es.lineTo(Math.cos(a + d * .55) * eR * 1.05, Math.sin(a + d * .55) * eR * 1.05); es.lineTo(Math.cos(a + d * .75) * eR * 1.02, Math.sin(a + d * .75) * eR * 1.02); es.lineTo(Math.cos(a + d * .8) * eR * .72, Math.sin(a + d * .8) * eR * .72); }
@@ -901,7 +907,7 @@ W.forEach((w, i) => {
       const hp = []; for (let k = 0; k <= 300; k++) { const a = k / 300 * 6.283 * 9, r = R0 * (.02 + .08 * k / 300); hp.push(new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, R0 * .02)); }
       balance.add(new T.Line(new T.BufferGeometry().setFromPoints(hp), new T.LineBasicMaterial({color: lin(0x9fb8ff)}))); }
     // arbors with ruby jewels at both ends
-    [[BAR, L(0) - R0 * .12, L(0) + R0 * .04], [C0, L(0) - R0 * .03, L(5)], [THIRD, L(1) - R0 * .03, L(2) + R0 * .03], [FOURTH, L(2) - R0 * .03, L(3) + R0 * .03], [ESC, L(3) - R0 * .03, L(4) + R0 * .03], [BAL, L(5) - R0 * .04, L(5) + R0 * .04], [PAL, L(4) - R0 * .02, L(4) + R0 * .03]].forEach(([q, a, b]) => arbor(q, a, b));
+    [[MW1, L(1) - R0 * .03, L(1) + R0 * .03], [MW2, L(1) - R0 * .03, L(1) + R0 * .03], [RAT, L(1) - R0 * .03, L(1) + R0 * .03], [BAR, L(0) - R0 * .12, L(0) + R0 * .04], [C0, L(0) - R0 * .03, L(5)], [THIRD, L(1) - R0 * .03, L(2) + R0 * .03], [FOURTH, L(2) - R0 * .03, L(3) + R0 * .03], [ESC, L(3) - R0 * .03, L(4) + R0 * .03], [BAL, L(5) - R0 * .04, L(5) + R0 * .04], [PAL, L(4) - R0 * .02, L(4) + R0 * .03]].forEach(([q, a, b]) => arbor(q, a, b));
     // the train turns from the escape wheel's ticks: angle of each arbor = escape angle / product of ratios up to it
     // glints: four-pointed flashes that pop on the metal now and then
     const xTex = canv(64, 64, x => { x.globalCompositeOperation = 'lighter'; const g2 = x.createRadialGradient(32, 32, 0, 32, 32, 8); g2.addColorStop(0, '#fff'); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64);
@@ -911,10 +917,10 @@ W.forEach((w, i) => {
     const placeGlint = o => { const [c2, r2, z2] = spots[Math.floor(rr() * spots.length)], a = rr() * 6.283; o.sp.position.set(c2.x + Math.cos(a) * r2, c2.y + Math.sin(a) * r2, z2 + R0 * .03); o.sp.material.rotation = rr() * .8; };
     glints.forEach(placeGlint);
     // true ratios would leave the big wheels frozen to the eye (the centre wheel turns once an hour), so the steps are softened: every wheel visibly works, the small ones fastest
-    const sq = v => Math.pow(v, .5), rE = 1, rF = rE * sq(48 / 7), rT = rF * sq(54 / 8), rC = rT * sq(60 / 8), rB = rC * sq(72 / 12);
+    const sq = v => Math.pow(v, .3), rE = 1, rF = rE * sq(48 / 7), rT = rF * sq(54 / 8), rC = rT * sq(60 / 8), rB = rC * sq(72 / 12);
     const gears = [];
     const tickHz = 2.5; let escA = 0, escT = 0, escV = 0, lastBeat = -1, forkS = 1;
-    const setTrain = a => { eWh.rotation.z = a; [[ePin, 1], [fWh, -rF], [fPin, -rF], [tWh, rT], [tPin, rT], [cWh, -rC], [cPin, -rC]].forEach(([o, r]) => o.rotation.z = a / r * (r > 0 ? 1 : 1)); fWh.rotation.z = fPin.rotation.z = -a / rF; tWh.rotation.z = tPin.rotation.z = a / rT; cWh.rotation.z = cPin.rotation.z = -a / rC; barrel.rotation.z = barrelDrum.rotation.y = a / rB; };
+    const setTrain = a => { eWh.rotation.z = a; [[ePin, 1], [fWh, -rF], [fPin, -rF], [tWh, rT], [tPin, rT], [cWh, -rC], [cPin, -rC]].forEach(([o, r]) => o.rotation.z = a / r * (r > 0 ? 1 : 1)); fWh.rotation.z = fPin.rotation.z = -a / rF; tWh.rotation.z = tPin.rotation.z = a / rT; cWh.rotation.z = cPin.rotation.z = -a / rC; barrel.rotation.z = barrelDrum.rotation.y = a / rB; extras.forEach(([o, r]) => o.rotation.z = a / r); };
     // the crystal: a faceted shell, nearly clear, with bright edges
     // Swarovski-like crystal: clear, with an 'Aurora Borealis' thin-film coating (interference colours that shift with angle),
     // dispersion 'fire' (each colour refracts at its own index), and sharp facet glints
