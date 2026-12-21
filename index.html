@@ -638,10 +638,11 @@ W.forEach((w, i) => {
     const gm = new T.MeshStandardMaterial({color: lin(0xffc23a), metalness: 1, roughness: .2, envMap: studioEnv(), envMapIntensity: 2.6, flatShading: true});
     const ring = new T.Mesh(new T.TorusGeometry(rr, .35, 6, 72), gm); ring.rotation.x = Math.PI / 2; cg.add(ring);
     for (let k = 0; k < 12; k++) { const a2 = k / 12 * 6.283, b = new T.Mesh(new T.BoxGeometry(.6, .6, k % 3 ? 1.2 : 2.6), gm); b.position.set(Math.cos(a2) * rr, 0, Math.sin(a2) * rr); b.lookAt(0, 0, 0); cg.add(b); }
-    const hand = (len, hex, core) => { const hp = new T.Group(); cg.add(hp); const c3 = lin(hex);
-      [[core, 1], [core * 3.5, .35], [core * 8, .12]].forEach(([wd, op]) => { const mm = new T.Mesh(new T.BoxGeometry(wd, wd, len), new T.MeshBasicMaterial({color: c3, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false})); mm.position.z = len / 2; hp.add(mm); });
+    const hand = (len, hex, core, st = 0) => { const hp = new T.Group(); cg.add(hp); const c3 = lin(hex);
+      [[core, 1], [core * 3.5, .35], [core * 8, .12]].forEach(([wd, op]) => { const mm = new T.Mesh(new T.BoxGeometry(wd, wd, len - st), new T.MeshBasicMaterial({color: c3, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false})); mm.position.z = (len + st) / 2; hp.add(mm); });
       const tg = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: c3, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false})); tg.position.z = len; tg.scale.setScalar(3.2); hp.add(tg); return hp; };
-    const blueH = hand(rr * .98, 0x3f7cff, .17), redH = hand(rr * .62, 0xff2a40, .22);
+    const st0 = w.extra === 'gears' ? w.r * 1.12 : 0;     // on the crystal, the needles begin outside it and sweep the band between the movement and the ring
+    const blueH = hand(rr * .98, 0x3f7cff, .17, st0), redH = hand(st0 ? rr * .8 : rr * .62, 0xff2a40, .22, st0);
     const hubG = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: lin(0xb060ff), transparent: true, depthWrite: false, blending: T.AdditiveBlending})); hubG.scale.setScalar(2.6); cg.add(hubG);
     p.anim.push(dt => { blueH.rotation.y -= dt * .6; redH.rotation.y -= dt * .15; });      // blue sweeps round, red follows four times slower
   }
@@ -864,18 +865,18 @@ W.forEach((w, i) => {
     };
     // a real watch movement: barrel -> centre wheel -> third -> fourth -> escape wheel, each wheel driving the next through a pinion on a shared arbor,
     // with pallet fork and balance wheel. The balance swings, the escape wheel ticks one tooth per beat, and the train turns at the true ratios.
-    const gearsG = new T.Group(), faceT = new T.Object3D(), tilt = new T.Quaternion().setFromEuler(new T.Euler(.32, -.28, 0)); g.add(gearsG, faceT);
+    const gearsG = new T.Group(), faceT = new T.Object3D(), tilt = new T.Quaternion().setFromEuler(new T.Euler(.52, -.46, 0)); g.add(gearsG, faceT);
     const m = R0 * .0105, Z = R0;     // module (all wheels and pinions share it so they mesh), depth unit
     const steel = new T.MeshStandardMaterial({color: lin(0xd8e0f0), metalness: 1, roughness: .12, envMap: studioEnv(), envMapIntensity: 2.2});
     const ruby = new T.MeshStandardMaterial({color: lin(0xd0103a), emissive: lin(0x5a0010), roughness: .1, metalness: .2, envMap: env, envMapIntensity: 1.5});
     const at = (p, a, d) => new T.Vector2(p.x + Math.cos(a * Math.PI / 180) * d, p.y + Math.sin(a * Math.PI / 180) * d);
     const C0 = new T.Vector2(0, 0), BAR = at(C0, 205, 42 * m), THIRD = at(C0, 35, 34 * m), FOURTH = at(THIRD, 110, 31 * m), ESC = at(FOURTH, 175, 27.5 * m), BAL = at(ESC, 215, R0 * .2);
-    const wheel = (n, pos, z, mat, th = R0 * .035) => { const {geo} = gearGeo(n, th, m), w2 = new T.Mesh(geo, mat); w2.position.set(pos.x, pos.y, z); gearsG.add(w2); return w2; };
+    const wheel = (n, pos, z, mat, th = R0 * .065) => { const {geo} = gearGeo(n, th, m), w2 = new T.Mesh(geo, mat); w2.position.set(pos.x, pos.y, z); gearsG.add(w2); return w2; };
     const arbor = (pos, z0, z1) => { const a = new T.Mesh(new T.CylinderGeometry(m * .9, m * .9, z1 - z0, 8), steel); a.rotation.x = Math.PI / 2; a.position.set(pos.x, pos.y, (z0 + z1) / 2); gearsG.add(a);
       [z0, z1].forEach(z => { const j = new T.Mesh(new T.SphereGeometry(m * 2, 10, 6), ruby); j.position.set(pos.x, pos.y, z); gearsG.add(j); }); };
     // layers: each wheel sits one step above the pinion it drives
-    const L = k => (-.2 + k * .075) * Z;
-    const barrel = wheel(72, BAR, L(0), brass, R0 * .06), barrelDrum = new T.Mesh(new T.CylinderGeometry(30 * m, 30 * m, R0 * .1, 28), brass2); barrelDrum.rotation.x = Math.PI / 2; barrelDrum.position.set(BAR.x, BAR.y, L(0) - R0 * .06); gearsG.add(barrelDrum);
+    const L = k => (-.3 + k * .105) * Z;     // generous gaps between layers, so the movement reads in depth
+    const barrel = wheel(72, BAR, L(0), brass, R0 * .1), barrelDrum = new T.Mesh(new T.CylinderGeometry(30 * m, 30 * m, R0 * .1, 28), brass2); barrelDrum.rotation.x = Math.PI / 2; barrelDrum.position.set(BAR.x, BAR.y, L(0) - R0 * .06); gearsG.add(barrelDrum);
     const cPin = wheel(12, C0, L(0), steel), cWh = wheel(60, C0, L(1), brass);
     const tPin = wheel(8, THIRD, L(1), steel), tWh = wheel(54, THIRD, L(2), brass2);
     const fPin = wheel(8, FOURTH, L(2), steel), fWh = wheel(48, FOURTH, L(3), brass);
@@ -884,7 +885,7 @@ W.forEach((w, i) => {
     const es = new T.Shape(), eR = 10 * m;
     for (let k = 0; k < 15; k++) { const a = k / 15 * 6.283, d = 6.283 / 15; es[k ? 'lineTo' : 'moveTo'](Math.cos(a) * eR * .72, Math.sin(a) * eR * .72); es.lineTo(Math.cos(a + d * .55) * eR * 1.05, Math.sin(a + d * .55) * eR * 1.05); es.lineTo(Math.cos(a + d * .75) * eR * 1.02, Math.sin(a + d * .75) * eR * 1.02); es.lineTo(Math.cos(a + d * .8) * eR * .72, Math.sin(a + d * .8) * eR * .72); }
     { const h = new T.Path(); h.absarc(0, 0, eR * .45, 0, 6.283, true); es.holes.push(h); }
-    const eGeo = new T.ExtrudeGeometry(es, {depth: R0 * .025, bevelEnabled: false}); eGeo.translate(0, 0, -R0 * .0125);
+    const eGeo = new T.ExtrudeGeometry(es, {depth: R0 * .045, bevelEnabled: false}); eGeo.translate(0, 0, -R0 * .0225);
     const eWh = new T.Mesh(eGeo, steel); eWh.position.set(ESC.x, ESC.y, L(4)); gearsG.add(eWh);
     // pallet fork pivoting between escape wheel and balance
     const PAL = ESC.clone().lerp(BAL, .55), fork = new T.Group(); fork.position.set(PAL.x, PAL.y, L(4) + R0 * .01); gearsG.add(fork);
