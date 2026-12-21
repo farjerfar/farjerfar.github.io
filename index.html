@@ -180,7 +180,7 @@ footer .keys{font-style:normal;font-family:Inter,sans-serif;font-size:13px;color
   <button id="close" aria-label="Close">×</button>
   <div id="pbody"></div>
 </aside>
-<footer>Memento salvare · © farjer · All rights reserved<span class="keys"> · Arrows for previous / next worlds. Space to go back.</span></footer>
+<footer>Memento salvare · © farjer · All rights reserved<span class="keys"> · Arrows for previous / next worlds. Drag to look around. Space to go back.</span></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -1974,11 +1974,16 @@ addEventListener('keydown', e => {
 
 /* picking */
 const ray = new T.Raycaster(), mv = new T.Vector2(); let down = null;
-ren.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
-ren.domElement.addEventListener('pointercancel', () => { down = null; });
+// left button (or one finger) drags the camera around to look; on release it eases back to the framed view
+let lkY = 0, lkP = 0, lkDrag = false, lkRel = 0, lkLast = null;
+ren.domElement.addEventListener('pointerdown', e => { if (e.button !== 0) return; down = [e.clientX, e.clientY]; lkLast = [e.clientX, e.clientY]; lkDrag = false; try { ren.domElement.setPointerCapture(e.pointerId); } catch (_) {} });
+const lkStop = () => { if (lkDrag) lkRel = performance.now(); down = null; lkDrag = false; lkLast = null; };
+ren.domElement.addEventListener('pointercancel', lkStop);
+ren.domElement.addEventListener('contextmenu', lkStop); addEventListener('blur', lkStop);
 const pkV = new T.Vector3();
 ren.domElement.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  if (e.button !== 0) return;
+  if (!down || lkDrag || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) { lkStop(); return; }
   mv.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv, cam);
   const d0 = down; down = null;
   const h = ray.intersectObjects(pickables).find(x => { let o = x.object; while (o) { if (!o.visible) return false; o = o.parent; } return true; }); if (h) { to(h.object.userData.id); return; }
@@ -1990,6 +1995,11 @@ ren.domElement.addEventListener('pointerup', e => {
   if (best) to(best.w.id);
 });
 ren.domElement.addEventListener('pointermove', e => {
+  if (down && lkLast) {
+    if (!lkDrag && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) lkDrag = true;
+    if (lkDrag) { const s = 3.2 / Math.max(innerWidth, innerHeight); lkY -= (e.clientX - lkLast[0]) * s; lkP = Math.max(-1.1, Math.min(1.1, lkP + (e.clientY - lkLast[1]) * s)); ren.domElement.style.cursor = 'grabbing'; }
+    lkLast = [e.clientX, e.clientY]; if (lkDrag) return;
+  }
   mv.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv, cam);
   ren.domElement.style.cursor = ray.intersectObjects(pickables).length ? 'pointer' : 'default';
 });
@@ -2028,7 +2038,12 @@ function update(dt, t) {
     const rho = Math.max(look.distanceTo(C) + cur.w.r * (wd ? ext : 1.05), look.distanceTo(pos) + 2), need = rho / Math.sin(half) * tight * (panelOpen ? mfit : 1);
     const off = lp.subVectors(want, look), dl = off.length(); if (dl < need) want.copy(look).addScaledVector(off, need / dl);
   } else { const far = cam.aspect < 1 ? 1.8 : 1; sideV.crossVectors(fwd, UP).normalize(); want.copy(pos).addScaledVector(fwd, -10 * far).addScaledVector(sideV, 6 * far); want.y += 3.4 * far; look.copy(pos).addScaledVector(fwd, 6); }
-  const k = 1 - Math.exp(-dt * (st === 'travel' ? 5 : 2.4)); cam.position.lerp(want, k); camLook.lerp(look, k); cam.lookAt(camLook);
+  // look around: turn the camera about its target by the dragged angles, then ease back once released
+  if (!lkDrag && performance.now() - lkRel > 500) { const f = Math.exp(-dt * 2.2); lkY *= f; lkP *= f; if (Math.abs(lkY) + Math.abs(lkP) < 1e-3) lkY = lkP = 0; }
+  const looking = lkY !== 0 || lkP !== 0;
+  if (looking) { const o = lp.subVectors(want, look), r = o.length(), el = Math.asin(Math.max(-1, Math.min(1, o.y / r))), az = Math.atan2(o.x, o.z) + lkY, e2 = Math.max(-1.35, Math.min(1.35, el + lkP));
+    want.set(look.x + Math.sin(az) * Math.cos(e2) * r, look.y + Math.sin(e2) * r, look.z + Math.cos(az) * Math.cos(e2) * r); }
+  const k = 1 - Math.exp(-dt * (lkDrag ? 9 : st === 'travel' ? 5 : 2.4)); cam.position.lerp(want, k); camLook.lerp(look, k); cam.lookAt(camLook);
   sky.position.copy(cam.position);
 
   const wide = innerWidth > 700;
@@ -2063,7 +2078,7 @@ function update(dt, t) {
     else { playb.style.left = (tmp.x + 1) / 2 * innerWidth + 'px'; let lim = innerHeight - 56; playb.style.top = Math.min(lim, (1 - tmp.y) / 2 * innerHeight) + 'px'; playb.hidden = tmp.z > 1; }
     // phones: fit planet + name + button into the strip between the menu and the panel, as big as it will go
     // (desktop too: the free area is then everything left of the panel, above the footer)
-    if (!panel.hidden) {
+    if (!panel.hidden && !looking) {
       const pr = panel.getBoundingClientRect(), sm = innerWidth <= 700, xL = 12, xR = sm ? innerWidth - 12 : pr.left - 14;
       const topY = y - rad, botY = (1 - tmp.y) / 2 * innerHeight + (sm ? 6 : 62), r0 = hd.offsetHeight + 2, r1 = sm ? pr.top - 4 : innerHeight - 40;
       const span = Math.max(40, botY - topY), room = Math.max(80, r1 - r0), e = (topY + botY) / 2 - (r0 + r1) / 2;
