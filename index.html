@@ -77,8 +77,8 @@ nav button[aria-current=true]{opacity:1;color:#0b0710;background:var(--c)}
     <li><a href="https://farjer.itch.io/chroneometrie">Chronéométrie</a> (PICO-8 · Rhythm): This watch counts the six minutes from heaven or hell.</li>
     <li><a href="https://farjer.itch.io/f8s">F8s</a> (PICO-8 · Card game): Eight houses. Eight fates. One street at the end of the year.</li>
     <li><a href="https://farjer.itch.io/swarm-him-down">Swarm Him Down</a> (Nintendo DS · Reverse shoot ’em up): You’re the alien swarm, he’s the hero. You send the waves. He fires back.</li>
-    <li><a href="https://farjer.itch.io/muga">Make Us Great Again</a> (PICO-8 · Strategy): A satirical policy dashboard. The economy secretly runs on one economist’s theory. Find out whose.</li>
     <li><a href="https://farjer.itch.io/blackfish">Blackfish</a> (Nintendo DS · 3D exploration): Oceanborn, resident of a human world.</li>
+    <li><a href="https://farjer.itch.io/muga">Make Us Great Again</a> (PICO-8 · Strategy): A satirical policy dashboard. The economy secretly runs on one economist’s theory. Find out whose.</li>
     <li>Undead Pixel (Game Boy Color · Stealth, in development): Who wants to light forever?</li>
   </ul>
   <p><a href="https://farjer.itch.io/">All games on itch.io</a> · <a href="https://bsky.app/profile/farjerfar.bsky.social">Bluesky</a> · <a href="https://x.com/farjerfar">X</a></p>
@@ -223,18 +223,18 @@ const W = [
    tag:'You’re the alien swarm, he’s the hero. You send the waves. He fires back.',
    facts:[['Made for','DS Homebrew Jam 2026'],['Plays on','Nintendo DS, an emulator, or the browser']],
    links:[['Play on itch.io',IT+'swarm-him-down']]},
-  {id:'muga', gif:'gifs/muga.gif', ui:'#7fe08a', name:'Make Us Great Again', kind:'PICO-8 · Strategy', r:11, glow:0x8ff0b8, extra:'money',
-   pal:[0x0f3a26,0x165034,0x1f6a44,0x6a5a1c],
-   tag:'A satirical policy dashboard. The economy secretly runs on one economist’s theory. Find out whose.',
-   p:'You govern for 16 quarters, guided by an economist advisor whose theory may be wrong.',
-   facts:[['Status','In development'],['Play','In the browser, free']],
-   links:[['Play on itch.io',IT+'muga']]},
-  {id:'blackfish', gif:'gifs/blackfish.gif', ui:'#b8cfe6', name:'Blackfish', kind:'Nintendo DS · 3D exploration', r:12, glow:0x3aa0ff, extra:'sea',
+  {id:'blackfish', slot:6, gif:'gifs/blackfish.gif', ui:'#3fd6d0', name:'Blackfish', kind:'Nintendo DS · 3D exploration', r:12, glow:0x3aa0ff, extra:'sea',
    pal:[0x04132e,0x082a55,0x0f4479,0x1a6aa0,0xdbe8f2],
    tag:'Oceanborn, resident of a human world.',
    p:'Grow up as an orca calf in the Salish Sea. Spring is playable now: five lessons at your mother’s side, from riding her wake to greeting another family. Find your way by sonar on the second screen.',
    facts:[['Status','Spring only, more seasons to come'],['Plays on','Nintendo DS, an emulator, or the browser']],
    links:[['Play on itch.io',IT+'blackfish']]},
+  {id:'muga', slot:5, gif:'gifs/muga.gif', ui:'#7fe08a', name:'Make Us Great Again', kind:'PICO-8 · Strategy', r:11, glow:0x8ff0b8, extra:'money',
+   pal:[0x0f3a26,0x165034,0x1f6a44,0x6a5a1c],
+   tag:'A satirical policy dashboard. The economy secretly runs on one economist’s theory. Find out whose.',
+   p:'You govern for 16 quarters, guided by an economist advisor whose theory may be wrong.',
+   facts:[['Status','In development'],['Play','In the browser, free']],
+   links:[['Play on itch.io',IT+'muga']]},
   {id:'undead-pixel', ui:'#4ff0ec', name:'Undead Pixel', kind:'Game Boy Color · Stealth', r:10, glow:0x8aa8ff, extra:'pixels', slot:9, deadStar:'I',
    pal:[0x05080c,0x0a1018,0x101a24,0x18242e],
    tag:'Who wants to light forever?',
