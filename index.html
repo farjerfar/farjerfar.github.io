@@ -1432,7 +1432,7 @@ W.forEach((w, i) => {
     hero.children[1].material = new T.LineBasicMaterial({color: new T.Color(0, 1, 1), transparent: true, opacity: .9, toneMapped: false});
     const heroLight = new T.PointLight(0x00ffff, 3, R0 * 1.6, 1.5); hero.add(heroLight);
     const halo = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: new T.Color(0, 1, 1), transparent: true, opacity: 1, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false})); halo.scale.setScalar(s * 5.5); hero.add(halo); const halo2 = halo.clone(); halo2.material = halo.material.clone(); halo2.scale.setScalar(s * 3); halo2.material.opacity = 1; hero.add(halo2); const halo3 = halo.clone(); halo3.material = halo.material.clone(); halo3.material.opacity = .45; halo3.scale.setScalar(s * 10); hero.add(halo3);
-    const H = {a: 0, inc: .5, node: 1.2, r: R0 * 1.22};
+    const H = {a: 0, r: R0 * 1.22}, hD = new T.Vector3(), hDs = new T.Vector3(), hS = new T.Vector3(), hU = new T.Vector3();
     const heroDir = new T.Vector3(), inv = new T.Matrix4(), camL = new T.Vector3(), q = new T.Quaternion(), XA = new T.Vector3(1, 0, 0), YA = new T.Vector3(0, 1, 0);
     const hash = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
     const colPh = cells.map(c => hash(Math.round(c.x / s) * 31 + Math.round(c.z / s) * 7));
@@ -1448,9 +1448,13 @@ W.forEach((w, i) => {
     p.anim.push((dt, t) => {
       vox.rotation.y += dt * .04;
       // the hero: slows, darts, slips behind the planet now and then
-      H.a += dt * (.12 + .22 * (.5 + .5 * Math.sin(t * .37)) * (.5 + .5 * Math.sin(t * .13 + 1)));
+      // its orbit is laid out from wherever the viewer is, so every lap crosses the face of the planet you're looking at: it lingers
+      // there (white behind it, caught), then hurries round the far side to hide again
+      hD.subVectors(cam.position, g.position).normalize(); if (!hDs.lengthSq()) hDs.copy(hD); hDs.lerp(hD, 1 - Math.exp(-dt * 1.5)).normalize();
+      hS.crossVectors(YA, hDs).normalize(); hU.crossVectors(hDs, hS); hS.multiplyScalar(Math.cos(.5)).addScaledVector(hU, Math.sin(.5));
+      H.a += dt * (.28 + .1 * Math.sin(t * .37)) * (1.7 - Math.cos(H.a));
       const hr = H.r + Math.sin(t * .9) * .4;
-      v3.set(Math.cos(H.a) * hr, 0, Math.sin(H.a) * hr).applyAxisAngle(XA, H.inc).applyAxisAngle(YA, H.node); hero.position.copy(v3);
+      hero.position.copy(hDs).multiplyScalar(Math.cos(H.a) * hr).addScaledVector(hS, Math.sin(H.a) * hr);
       halo.material.opacity = .85 + .15 * Math.sin(t * 2.2);
       orb.forEach(o => { o.a += dt * o.sp; v3.set(Math.cos(o.a) * o.r, 0, Math.sin(o.a) * o.r).applyAxisAngle(XA, o.inc).applyAxisAngle(YA, o.node);
         o.o.position.copy(v3); o.o.rotation.x += dt * o.spin.x; o.o.rotation.y += dt * o.spin.y; });
