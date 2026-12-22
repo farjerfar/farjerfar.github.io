@@ -1486,7 +1486,20 @@ function makeShip(T, env, lin, glowTex) {
     }
     // light bleeding through the seam: a hair-thin bright line where the two halves meet, a short glow fading out over the gold on
     // either side, and a faint spill of light leaving the crack. No tube: everything lies flat on the rim.
-    out.forEach(v => { const [x, y] = tipFix(v.x, v.y); v.x = x; v.y = y; });
+    { // near the horns, trace the seam along the narrowed tips themselves: up the outer rim, round the point, down the inner rim
+      const edge = (h, side) => { const xo = Math.sqrt(Math.max(0, 9 - h * h)), xi = -IC + Math.sqrt(Math.max(0, IR * IR - h * h)), c = (xo + xi) / 2, w = Math.max(0, xo - xi) / 2,
+        g = Math.min(1, (3 - h) / .6), gs = g * g * (3 - 2 * g); return c + side * ((w + .14 * gs) * (1.15 + .1 * Math.min(1, (h - 2.4) / .25)) + .07); };   // the narrowed rim sits at about 1.15 to 1.25 of the half-width
+      const run = (sg, first, second) => { const r = []; const K = 10;
+        for (let j = 0; j <= K; j++) { const h = 2.4 + .6 * j / K; if (j < K) r.push(new T.Vector3(edge(h, first), sg * h, 0)); }
+        r.push(new T.Vector3(0, sg * 3.02, 0));
+        for (let j = K - 1; j >= 0; j--) { const h = 2.4 + .6 * j / K; r.push(new T.Vector3(edge(h, second), sg * h, 0)); }
+        return r; };
+      const keep = [];
+      for (let i = 0; i < M; i++) { const y = ptsB[i].y;
+        if (Math.abs(y) < 2.4) { keep.push(out[i]); continue; }
+        if (Math.abs(ptsB[i].x) < 1e-3 && Math.abs(Math.abs(y) - 3) < 1e-3) keep.push(...(y > 0 ? run(1, 1, -1) : run(-1, -1, 1))); }
+      out.length = 0; out.push(...keep);
+    }
     const curve = new T.CatmullRomCurve3(out, true, 'centripetal'), NS = 400, pts2 = curve.getSpacedPoints(NS);
     const grad = (stops) => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'), g2 = x.createLinearGradient(0, 0, 0, 64);
       stops.forEach(([o, a]) => g2.addColorStop(o, `rgba(255,255,255,${a})`)); x.fillStyle = g2; x.fillRect(0, 0, 4, 64); return new T.CanvasTexture(c); };
