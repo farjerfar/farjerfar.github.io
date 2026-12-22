@@ -32,7 +32,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 #burg{display:none}
-@media(max-width:1180px){
+@media(max-width:1440px){
   #burg{display:flex;align-items:center;gap:9px;flex:none;margin-left:auto;height:40px;padding:0 14px 0 12px;border-radius:999px;border:1px solid #ffffff40;background:#0c0a18cc;color:var(--c,#e8e2d0);font:500 15px/1 Inter,sans-serif;cursor:pointer;backdrop-filter:blur(4px);max-width:46vw}
   #burgName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #burg .bars,#burg .bars::before,#burg .bars::after{display:block;width:16px;height:2px;border-radius:2px;background:currentColor;position:relative;transition:transform .2s,opacity .2s}
@@ -79,6 +79,7 @@ nav button[aria-current=true]{opacity:1;color:#0b0710;background:var(--c)}
     <li><a href="https://farjer.itch.io/swarm-him-down">Swarm Him Down</a> (Nintendo DS · Reverse shoot ’em up): You’re the alien swarm, he’s the hero. You send the waves. He fires back.</li>
     <li><a href="https://farjer.itch.io/muga">Make Us Great Again</a> (PICO-8 · Strategy): A satirical policy dashboard. The economy secretly runs on one economist’s theory. Find out whose.</li>
     <li><a href="https://farjer.itch.io/blackfish">Blackfish</a> (Nintendo DS · 3D exploration): Oceanborn, resident of a human world.</li>
+    <li>Undead Pixel (Game Boy Color · Stealth, in development): Who wants to light forever?</li>
   </ul>
   <p><a href="https://farjer.itch.io/">All games on itch.io</a> · <a href="https://bsky.app/profile/farjerfar.bsky.social">Bluesky</a> · <a href="https://x.com/farjerfar">X</a></p>
 </section>
@@ -234,13 +235,19 @@ const W = [
    p:'Grow up as an orca calf in the Salish Sea. Spring is playable now: five lessons at your mother’s side, from riding her wake to greeting another family. Find your way by sonar on the second screen.',
    facts:[['Status','Spring only, more seasons to come'],['Plays on','Nintendo DS, an emulator, or the browser']],
    links:[['Play on itch.io',IT+'blackfish']]},
-  {id:'soon', ui:'#9a8fb8', name:'Coming soon', kind:'', r:8, glow:0x7a4bb0, extra:'veil',
+  {id:'undead-pixel', ui:'#4ff0ec', name:'Undead Pixel', kind:'Game Boy Color · Stealth', r:10, glow:0x8aa8ff, extra:'pixels', slot:9, deadStar:'I',
+   pal:[0x05080c,0x0a1018,0x101a24,0x18242e],
+   tag:'Who wants to light forever?',
+   p:'A dead pixel hides on a brand-new Game Boy Color. Fifteen days to the end of the return warranty, fifteen games to hide in, and only a white background can give it away.',
+   facts:[['Status','In development'],['Plays on','Game Boy Color or an emulator']],
+   links:[['Follow on itch.io',IT]]},
+  {id:'soon', slot:7, ui:'#9a8fb8', name:'Coming soon', kind:'', r:8, glow:0x7a4bb0, extra:'veil',
    pal:[0x0a0a16,0x15152a,0x231d3c,0x352a58],
    tag:'Long in the making. Soon to surface.',
    p:'More are coming. Follow farjer to hear first.',
    links:[['Follow on itch.io',IT]],
    social:[['Follow on itch.io',IT],['Bluesky','https://bsky.app/profile/farjerfar.bsky.social'],['X','https://x.com/farjerfar'],['Mastodon',null]]},
-  {id:'about', gif:'gifs/about.gif', ui:'#ece4cc', name:'About', kind:'farjer', r:10, glow:0xbfe0ff, extra:'moon',
+  {id:'about', slot:8, gif:'gifs/about.gif', ui:'#ece4cc', name:'About', kind:'farjer', r:10, glow:0xbfe0ff, extra:'moon',
    pal:[0x5a5770,0x837f98,0xaaa5bf,0xd2cde0],
    tag:'Small games for fantasy consoles: short, odd, and a little dark.',
    p:'Made for fun, mostly for game jams, on PICO-8, the Game Boy Advance and the Nintendo DS.',
@@ -558,10 +565,10 @@ const moonTex = canv(256, 256, (x, w, h, c) => drawMoon(c, phase));
 const planets = [], pickables = [];
 W.forEach((w, i) => {
   const g = new T.Group();
-  const a = i * .95, rad = 110 + i * 30;
-  g.position.set(Math.cos(a) * rad, Math.sin(i * 1.9) * 30, Math.sin(a) * rad);
+  const si = w.slot !== undefined ? w.slot : i, a = si * .95, rad = 110 + si * 30;     // each world keeps its own place in space
+  g.position.set(Math.cos(a) * rad, Math.sin(si * 1.9) * 30, Math.sin(a) * rad);
   if (w.id === 'eight-gba') g.position.copy(planets[0].g.position).add(new T.Vector3(-34, 14, 26));
-  const mesh = new T.Mesh(lowPoly(w.r, w.r > 9 ? 2 : 1, w.extra === 'web' ? .05 : w.extra === 'money' ? .03 : .16, w.pal, i + 5),
+  const mesh = new T.Mesh(lowPoly(w.r, w.r > 9 ? 2 : 1, w.extra === 'web' ? .05 : w.extra === 'money' ? .03 : .16, w.pal, (w.slot !== undefined ? w.slot : i) + 5),
     new T.MeshStandardMaterial({vertexColors: true, flatShading: true, roughness: .85, metalness: .05, envMap: env, envMapIntensity: .35}));
   mesh.userData.id = w.id; g.add(mesh); pickables.push(mesh);
   const glow = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: lin(w.glow), transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending}));
@@ -1390,6 +1397,78 @@ W.forEach((w, i) => {
     const s = new T.Sprite(new T.SpriteMaterial({map: moonTex, transparent: true})); s.scale.setScalar(w.r * .65); g.add(s);
     p.anim.push((dt, t) => { const a2 = t * .12; s.position.set(Math.cos(a2) * w.r * 3.4, w.r * 1.15, Math.sin(a2) * w.r * 3.4); });
   }
+  if (w.extra === 'pixels') {
+    /* Undead Pixel's world: an LED cube grown into a ball. Every crystal voxel is one pixel, with its red, green and blue bars inside,
+       always turned to face whoever looks. The whole ball plays the light shows LED cubes were loved for: sweeps, rain, spirals,
+       expanding shells. A few loose pixels orbit; one has a dead red bar, so it shows cyan, wrapped in a cyan halo, and moves like
+       it's hiding. Wherever it passes, the pixels under it go white: the one background where a dead pixel can't hide. */
+    const R0 = w.r, s = 1.55, vox = new T.Group(); g.add(vox); mesh.material.visible = false;   // the plain ball stays only as the click target
+    const cells = [], shell = [];
+    for (let x = -R0; x <= R0 + 1e-6; x += s) for (let y = -R0; y <= R0 + 1e-6; y += s) for (let z = -R0; z <= R0 + 1e-6; z += s) {
+      const l = Math.hypot(x, y, z); if (l < R0 * .92 + s * .55) { cells.push(new T.Vector3(x, y, z)); if (l > R0 * .92 - s * .55) shell.push(cells.length - 1); } }
+    const N = cells.length;
+    const glassM = new T.MeshStandardMaterial({color: lin(0xcfe8ff), metalness: 0, roughness: .06, transparent: true, opacity: .1, depthWrite: false, envMap: env, envMapIntensity: 1.4});
+    const edgeM = new T.LineBasicMaterial({color: lin(0xbfe0ff), transparent: true, opacity: .08, depthWrite: false, blending: T.AdditiveBlending});
+    const barM = new T.MeshBasicMaterial({toneMapped: false, transparent: true, blending: T.AdditiveBlending, depthWrite: false});   // light adds up through the crystal, like a real LED cube
+    const boxG = new T.BoxGeometry(s * .9, s * .9, s * .9), barG = new T.BoxGeometry(s * .22, s * .8, s * .22);
+    const glass = new T.InstancedMesh(boxG, glassM, shell.length), bars = new T.InstancedMesh(barG, barM, N * 3);
+    bars.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    const m4 = new T.Matrix4(), rot = new T.Matrix4(), v3 = new T.Vector3(), col = new T.Color(), hc = new T.Color();
+    shell.forEach((k, j) => { const c = cells[k]; m4.makeTranslation(c.x, c.y, c.z); glass.setMatrixAt(j, m4); });
+    for (let k = 0; k < N * 3; k++) bars.setColorAt(k, col.setRGB(0, 0, 0));
+    vox.add(bars);   // the ball is drawn as light and a faint frame of edges; only the loose pixels keep their glass
+    { const eg = new T.EdgesGeometry(boxG), ep = eg.attributes.position, P = [];
+      shell.forEach(k => { const c = cells[k]; for (let i = 0; i < ep.count; i++) P.push(ep.getX(i) + c.x, ep.getY(i) + c.y, ep.getZ(i) + c.z); });
+      const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); vox.add(new T.LineSegments(lg, edgeM)); }
+    // loose pixels in orbit, and the undead one; their bars face the viewer too
+    const cube = (dead) => { const o = new T.Group(), trio = new T.Group(); o.add(new T.Mesh(boxG, glassM), new T.LineSegments(new T.EdgesGeometry(boxG), edgeM), trio);
+      [0xff3040, 0x30ff60, 0x3070ff].forEach((hx, b) => { const bm = new T.Mesh(barG, new T.MeshBasicMaterial({color: dead && b === 0 ? new T.Color(.025, 0, 0) : new T.Color(hx), toneMapped: false})); bm.position.x = (b - 1) * s * .26; trio.add(bm); });
+      o.userData.trio = trio; return o; };
+    const orb = [];
+    for (let k = 0; k < 6; k++) { const o = cube(false); g.add(o); orb.push({o, r: R0 * (1.35 + R() * .4), a: R() * 6.283, sp: (.15 + R() * .2) * (R() < .5 ? -1 : 1), inc: (R() - .5) * 1.4, node: R() * 6.283, spin: new T.Vector3(R(), R(), R()).multiplyScalar(.6)}); }
+    const hero = cube(true); hero.scale.setScalar(1.3); g.add(hero);
+    const halo = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: lin(0x00ffff), transparent: true, opacity: .95, depthWrite: false, blending: T.AdditiveBlending})); halo.scale.setScalar(s * 5.5); hero.add(halo); const halo2 = halo.clone(); halo2.material = halo.material.clone(); halo2.scale.setScalar(s * 2.8); hero.add(halo2);
+    const H = {a: 0, inc: .5, node: 1.2, r: R0 * 1.22};
+    const heroDir = new T.Vector3(), inv = new T.Matrix4(), camL = new T.Vector3(), q = new T.Quaternion(), XA = new T.Vector3(1, 0, 0), YA = new T.Vector3(0, 1, 0);
+    const hash = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    const colPh = cells.map(c => hash(Math.round(c.x / s) * 31 + Math.round(c.z / s) * 7));
+    // the light shows, each a function of a voxel's place and the time, returning brightness and hue
+    const SH = [
+      (c, t) => [Math.max(0, Math.cos(c.x * .5 + c.z * .3 - t * 3)) ** 10, (c.y / R0 * .25 + t * .05) % 1],                         // rainbow waves
+      (c, t) => { const l = c.length(), r = (t * 7) % (R0 * 1.4); return [Math.exp(-((l - r) ** 2) / .8), (t * .07 + l / R0 * .2) % 1]; },  // shells blooming from the centre
+      (c, t, k) => { const d = R0 - ((t * 9 + colPh[k] * 40) % (R0 * 2.6)); return [Math.exp(-((c.y - d) ** 2) / 1.2) * (colPh[k] > .35 ? 1 : 0), .33 + colPh[k] * .2]; },   // digital rain
+      (c, t) => { const n = Math.cos(t * .9) * c.x + Math.sin(t * .9) * c.z; return [Math.exp(-(n * n) / .7), (c.y / R0 * .3 + .55 + t * .03) % 1]; },                       // a turning plane
+      (c, t) => { let a = Math.atan2(c.z, c.x) - c.y * .35 - t * 2; a = ((a % 6.283) + 6.283) % 6.283; return [a < .7 ? 1 : 0, (a / 6.283 + t * .05) % 1]; },          // spiral
+    ];
+    let shA = 0, shB = 1, mix = 1, shNext = 7;
+    p.anim.push((dt, t) => {
+      vox.rotation.y += dt * .04;
+      // the hero: slows, darts, slips behind the planet now and then
+      H.a += dt * (.12 + .22 * (.5 + .5 * Math.sin(t * .37)) * (.5 + .5 * Math.sin(t * .13 + 1)));
+      const hr = H.r + Math.sin(t * .9) * .4;
+      v3.set(Math.cos(H.a) * hr, 0, Math.sin(H.a) * hr).applyAxisAngle(XA, H.inc).applyAxisAngle(YA, H.node); hero.position.copy(v3);
+      halo.material.opacity = .8 + .2 * Math.sin(t * 2.2);
+      orb.forEach(o => { o.a += dt * o.sp; v3.set(Math.cos(o.a) * o.r, 0, Math.sin(o.a) * o.r).applyAxisAngle(XA, o.inc).applyAxisAngle(YA, o.node);
+        o.o.position.copy(v3); o.o.rotation.x += dt * o.spin.x; o.o.rotation.y += dt * o.spin.y; });
+      // every bar trio turns to the camera
+      [hero, ...orb.map(o => o.o)].forEach(o => { o.updateMatrixWorld(); const tr = o.userData.trio; q.copy(o.getWorldQuaternion(new T.Quaternion())).invert(); tr.quaternion.copy(q).multiply(cam.quaternion); });
+      vox.updateMatrixWorld(); inv.copy(vox.matrixWorld).invert(); camL.copy(cam.position).applyMatrix4(inv);
+      const yaw = Math.atan2(camL.x, camL.z); rot.makeRotationY(yaw); const ox = Math.cos(yaw) * s * .26, oz = -Math.sin(yaw) * s * .26;
+      heroDir.copy(hero.position).add(g.position).applyMatrix4(inv).normalize();
+      if (t > shNext) { shA = shB; shB = (shB + 1 + (Math.random() * (SH.length - 1) | 0)) % SH.length; mix = 0; shNext = t + 7; }
+      mix = Math.min(1, mix + dt * .8);
+      for (let k = 0; k < N; k++) {
+        const c = cells[k], [b1, h1] = SH[shA](c, t, k), [b2, h2] = SH[shB](c, t, k), br = b1 * (1 - mix) + b2 * mix;
+        hc.setHSL(mix < .5 ? h1 : h2, 1, .5); const base = c.length() > R0 * .7 ? .012 : 0, bk = br * .5; let r = base + bk * hc.r, gg = base + bk * hc.g, bb = base + bk * hc.b;
+        const wh = Math.max(0, (v3.copy(c).normalize().dot(heroDir) - .86) / .14) * (c.length() > R0 * .7 ? 1 : 0);    // white under the hero
+        r += (1 - r) * wh; gg += (1 - gg) * wh; bb += (1 - bb) * wh;
+        const vals = [r, gg, bb];
+        for (let b = 0; b < 3; b++) { m4.copy(rot).setPosition(c.x + ox * (b - 1), c.y, c.z + oz * (b - 1)); bars.setMatrixAt(k * 3 + b, m4);
+          bars.setColorAt(k * 3 + b, col.setRGB(b === 0 ? vals[0] : 0, b === 1 ? vals[1] : 0, b === 2 ? vals[2] : 0)); }
+      }
+      bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true;
+    });
+  }
   scene.add(g); planets.push(p);
 });
 
@@ -1882,6 +1961,7 @@ const GL = {
   N:[[[0,0],[0,6],[4,0],[4,6]]], O:[[[1,0],[0,1],[0,5],[1,6],[3,6],[4,5],[4,1],[3,0],[1,0]]],
   R:[[[0,0],[0,6],[3,6],[4,5],[4,4],[3,3],[0,3]],[[2,3],[4,0]]], S:[[[4,5],[3,6],[1,6],[0,5],[0,4],[1,3],[3,3],[4,2],[4,1],[3,0],[1,0],[0,1]]],
   T:[[[0,6],[4,6]],[[2,6],[2,0]]], U:[[[0,6],[0,1],[1,0],[3,0],[4,1],[4,6]]], W:[[[0,6],[1,0],[2,3],[3,0],[4,6]]],
+  P:[[[0,0],[0,6],[3,6],[4,5],[4,4],[3,3],[0,3]]], X:[[[0,0],[4,6]],[[0,6],[4,0]]],
   8:[[[2,3],[.7,4],[.7,5.2],[2,6],[3.3,5.2],[3.3,4],[2,3],[.4,1.9],[.4,.8],[2,0],[3.6,.8],[3.6,1.9],[2,3]]]
 };
 const starTex = canv(64, 64, (x) => {
@@ -1892,13 +1972,13 @@ const starTex = canv(64, 64, (x) => {
 });
 const starMat = col => new T.ShaderMaterial({
   uniforms: {map: {value: starTex}, col: {value: new T.Color(col)}, t: {value: 0}, px: {value: 600}, sc: {value: 1}, op: {value: 1}},
-  vertexShader: 'attribute float sz; attribute float ph; uniform float t, px, sc; varying float a; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); a = .5 + .5 * sin(t * 2.4 + ph); gl_PointSize = sz * sc * (.7 + .6 * a) * px / -mv.z; gl_Position = projectionMatrix * mv; }',
+  vertexShader: 'attribute float sz; attribute float ph; attribute float dd; uniform float t, px, sc; varying float a; void main(){ float dead = dd * (1. - step(.9, fract(t * .17)) * step(.4, fract(t * 9.)));  vec4 mv = modelViewMatrix * vec4(position, 1.); a = .5 + .5 * sin(t * 2.4 + ph); gl_PointSize = sz * sc * (.7 + .6 * a) * px / -mv.z * (1. - dead); gl_Position = projectionMatrix * mv; }',
   fragmentShader: 'uniform sampler2D map; uniform vec3 col; uniform float op; varying float a; void main(){ vec4 tx = texture2D(map, gl_PointCoord); vec3 c = mix(col, vec3(1.), .55 + .3 * a); gl_FragColor = vec4(c * tx.a * (.8 + 1. * a) * op, 1.); }',
   transparent: true, depthWrite: false, blending: T.AdditiveBlending});
 function nameSky(p) {
   const words = p.w.name.toUpperCase().split(' '); let lines = [p.w.name.toUpperCase()];
   if (lines[0].length > 11) { let best = 1, bd = 1e9; for (let k = 1; k < words.length; k++) { const d = Math.abs(words.slice(0, k).join(' ').length - words.slice(k).join(' ').length); if (d < bd) { bd = d; best = k; } } lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')]; }
-  let maxW = 0; const P = [], S = [], F = [], L = [], adv = 5.6, lh = 10.5, rr = rng(p.w.id.length * 97 + p.w.r);
+  let maxW = 0, deadDone = false; const P = [], S = [], F = [], D = [], L = [], adv = 5.6, lh = 10.5, rr = rng(p.w.id.length * 97 + p.w.r);
   lines.forEach((ln, li) => {
     const wdt = [...ln].reduce((a, c) => a + (c === ' ' ? 3 : adv), 0) - 1.6; maxW = Math.max(maxW, wdt); let x = -wdt / 2; const y = (lines.length - 1) * lh / 2 - li * lh - 3;
     for (const ch of ln) {
@@ -1906,14 +1986,14 @@ function nameSky(p) {
       const seen = new Map();
       (GL[ch] || []).forEach(st => st.forEach(([gx, gy], k) => {
         const key = gx + ',' + gy, px = x + gx + (rr() - .5) * .25, py = y + gy + (rr() - .5) * .25;
-        if (!seen.has(key)) { seen.set(key, [px, py]); P.push(px, py, 0); S.push(1.5 + rr() * 1.4); F.push(px * .35 + rr() * 2.5); }
+        if (!seen.has(key)) { seen.set(key, [px, py]); P.push(px, py, 0); S.push(1.5 + rr() * 1.4); F.push(px * .35 + rr() * 2.5); D.push(ch === p.w.deadStar && !deadDone ? (deadDone = true, 1) : 0); }
         if (k) { const [ax, ay] = seen.get(st[k - 1][0] + ',' + st[k - 1][1]), [bx, by] = seen.get(key); L.push(ax, ay, 0, bx, by, 0); }
       }));
       x += adv;
     }
   });
   const g = new T.Group(), sg = new T.BufferGeometry();
-  sg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); sg.setAttribute('sz', new T.Float32BufferAttribute(S, 1)); sg.setAttribute('ph', new T.Float32BufferAttribute(F, 1));
+  sg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); sg.setAttribute('sz', new T.Float32BufferAttribute(S, 1)); sg.setAttribute('ph', new T.Float32BufferAttribute(F, 1)); sg.setAttribute('dd', new T.Float32BufferAttribute(D, 1));
   const sm = starMat(p.w.ui), lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(L, 3));
   const lm = new T.LineBasicMaterial({color: lin(p.w.ui), transparent: true, opacity: .4, depthWrite: false, blending: T.AdditiveBlending});
   g.add(new T.LineSegments(lg, lm), new T.Points(sg, sm));
@@ -2057,7 +2137,7 @@ function update(dt, t) {
     // frame it: back off until the planet, its starry name and the ship all fit in the part of the screen the panel leaves free
     const wd = innerWidth > 700, vf = panelOpen && !wd ? .95 : .95, hf = panelOpen && wd ? Math.max(.4, (innerWidth - panel.offsetWidth - 20) / innerWidth) : .95;
     const th = Math.tan(cam.fov * Math.PI / 360), half = Math.min(Math.atan(th * vf), Math.atan(th * cam.aspect * hf));
-    const ext = {'chroneometrie': 1.5, 'swarm-him-down': 1.4, 'muga': 1.35}[cur.w.id] || 1.05, tight = .62 + (panelOpen && wd && hf < .62 ? (.62 - hf) * .5 : 0);
+    const ext = {'chroneometrie': 1.5, 'swarm-him-down': 1.4, 'muga': 1.35, 'undead-pixel': 1.55}[cur.w.id] || 1.05, tight = .62 + (panelOpen && wd && hf < .62 ? (.62 - hf) * .5 : 0);
     const rho = Math.max(look.distanceTo(C) + cur.w.r * (wd ? ext : 1.05), look.distanceTo(pos) + 2), need = rho / Math.sin(half) * tight * (panelOpen ? mfit : 1);
     const off = lp.subVectors(want, look), dl = off.length(); if (dl < need) want.copy(look).addScaledVector(off, need / dl);
   } else { const far = cam.aspect < 1 ? 1.8 : 1; sideV.crossVectors(fwd, UP).normalize(); want.copy(pos).addScaledVector(fwd, -10 * far).addScaledVector(sideV, 6 * far); want.y += 3.4 * far; look.copy(pos).addScaledVector(fwd, 6); }
