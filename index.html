@@ -699,20 +699,22 @@ W.forEach((w, i) => {
         do { s2 += .004; sph(s2 * Math.PI / 2, a0 + s2 * turns * Math.PI, nx); } while (nx.distanceTo(prev) * rad < L * .62 && s2 < .97);
         C.copy(nx); Tg.subVectors(nx, prev).normalize(); Bn.crossVectors(C, Tg).normalize(); Tg.crossVectors(Bn, C).normalize();
         const tw = (rr() - .5) * .35, ct = Math.cos(tw), st2 = Math.sin(tw), T2 = Tg.clone().multiplyScalar(ct).addScaledVector(Bn, st2), B2 = Bn.clone().multiplyScalar(ct).addScaledVector(Tg, -st2);
-        const lift = rad + n % 3 * .03;
-        quad(sb[(arm + n) % 5], (u, v) => q.copy(C).multiplyScalar(R0).addScaledVector(T2, u * L).addScaledVector(B2, v * Wd).normalize().multiplyScalar(lift + Math.sin((u + .5) * Math.PI) * .08).clone());
+        // every bill gets its own layer, a little above or below its neighbours, and the layers are further apart than a bill's
+        // curl is deep, so overlapping bills lie one over the other instead of cutting through each other
+        const lift = R0 * (1.03 + ((arm * 3 + n) % 8) * .009);
+        quad(sb[(arm + n) % 5], (u, v) => q.copy(C).multiplyScalar(R0).addScaledVector(T2, u * L).addScaledVector(B2, v * Wd).normalize().multiplyScalar(lift + Math.sin((u + .5) * Math.PI) * R0 * .004).clone());
         prev.copy(nx); sP = s2;
       }
     }
     build(sb, shell);
     // the ring: three staggered rows of bills fanned like a deck of cards
     const ringG = new T.Group(); ringG.rotation.set(.28, 0, -.12); g.add(ringG); const rb = bufs();
-    for (let row = 0; row < 2; row++) {
-      const rad = R0 * (1.6 + row * .24), n = Math.round(6.283 * rad / (L * .7));
+    for (let row = 0; row < 3; row++) {
+      const rad = R0 * (1.55 + row * .3), n = Math.round(6.283 * rad / (L * 1.04));
       for (let k = 0; k < n; k++) {
-        // each bill loose in the ring: its own bank, yaw and height, like a flurry rather than a ribbon
-        const a = (k + row * .5 + (rr() - .5) * .4) / n * 6.283, rd = rad + (rr() - .5) * R0 * .18, yo = (rr() - .5) * R0 * .14;
-        const tilt = (rr() - .5) * 2.6, yaw = (rr() - .5) * 1.1, roll = (rr() - .5) * .5, ctr = new T.Vector3(Math.cos(a) * rd, yo, Math.sin(a) * rd);
+        // bills fanned like cards: each row on its own track, all banked the same way with a little play, spaced so they don't cut each other
+        const a = (k + row * .5 + (rr() - .5) * .12) / n * 6.283, rd = rad + (rr() - .5) * R0 * .04, yo = (row - 1) * R0 * .05 + (rr() - .5) * R0 * .03;
+        const tilt = (row % 2 ? -.7 : .7) + (rr() - .5) * .5, yaw = (rr() - .5) * .3, roll = (rr() - .5) * .2, ctr = new T.Vector3(Math.cos(a) * rd, yo, Math.sin(a) * rd);
         const rad3 = new T.Vector3(Math.cos(a), 0, Math.sin(a)), tan3 = new T.Vector3(-Math.sin(a), 0, Math.cos(a)), up3 = new T.Vector3(0, 1, 0);
         const ax = tan3.clone().applyAxisAngle(up3, yaw).applyAxisAngle(rad3, roll), side = rad3.clone().applyAxisAngle(up3, yaw).applyAxisAngle(ax, tilt), bend = ax.clone().cross(side).normalize();
         quad(rb[(k + row * 2) % 5], (u, v) => ctr.clone().addScaledVector(ax, u * L).addScaledVector(side, v * Wd).addScaledVector(bend, Math.sin((u + .5) * Math.PI) * .12), 8, 1);
@@ -1446,6 +1448,16 @@ function makeShip(T, env, lin, glowTex) {
     uv.needsUpdate = true;
   }
   hullM.map = engr; hullM.bumpMap = engrBump; hullM.bumpScale = .035; hullM.needsUpdate = true;
+  // the bevel can't follow a sharp corner, so it left a rounded knob at each horn: draw the last stretch of each horn (outline and
+  // bevel together) in toward its centre line so it narrows smoothly to a single point
+  const tipFix = (x, y) => {
+    const ay = Math.abs(y), sg = y < 0 ? -1 : 1; if (ay < 2.4) return [x, y];
+    const geom = h => { const xo = Math.sqrt(Math.max(0, 9 - h * h)), xi = -IC + Math.sqrt(Math.max(0, IR * IR - h * h)); return [(xo + xi) / 2, Math.max(0, xo - xi) / 2]; };
+    const [c0, w0] = geom(Math.min(ay, 3)), s = Math.max(-1.25, Math.min(1.25, (x - c0) / (w0 + .14)));
+    const yy = Math.min(ay, 3), [c1, w1] = geom(yy), g = Math.min(1, (3 - yy) / .6), gs = g * g * (3 - 2 * g);
+    return [c1 + s * (w1 + .14 * gs), sg * (yy + (ay > 3 ? 0 : 0))];
+  };
+  { const ps = geo.attributes.position; for (let k = 0; k < ps.count; k++) { const [x, y] = tipFix(ps.getX(k), ps.getY(k)); ps.setXY(k, x, y); } }
   { // the horns thin out toward their tips, front to back as well, so each one ends in a true point in every direction
     const ps = geo.attributes.position;
     for (let k = 0; k < ps.count; k++) { const u = Math.min(1, Math.abs(ps.getY(k)) / 3.08), f = Math.sqrt(Math.max(0, 1 - Math.pow(u, 2.4))); ps.setZ(k, ps.getZ(k) * Math.max(.03, f)); }   // an elliptical profile: a long, rounded thinning that only closes sharply at the very tip
@@ -1474,6 +1486,7 @@ function makeShip(T, env, lin, glowTex) {
     }
     // light bleeding through the seam: a hair-thin bright line where the two halves meet, a short glow fading out over the gold on
     // either side, and a faint spill of light leaving the crack. No tube: everything lies flat on the rim.
+    out.forEach(v => { const [x, y] = tipFix(v.x, v.y); v.x = x; v.y = y; });
     const curve = new T.CatmullRomCurve3(out, true, 'centripetal'), NS = 400, pts2 = curve.getSpacedPoints(NS);
     const grad = (stops) => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'), g2 = x.createLinearGradient(0, 0, 0, 64);
       stops.forEach(([o, a]) => g2.addColorStop(o, `rgba(255,255,255,${a})`)); x.fillStyle = g2; x.fillRect(0, 0, 4, 64); return new T.CanvasTexture(c); };
