@@ -1496,7 +1496,7 @@ function makeShip(T, env, lin, glowTex) {
         return r; };
       const keep = [];
       for (let i = 0; i < M; i++) { const y = ptsB[i].y;
-        if (Math.abs(y) < 2.4) { keep.push(out[i]); continue; }
+        if (Math.abs(y) < 2.4 && Math.abs(out[i].y) < 2.36) { keep.push(out[i]); continue; }
         if (Math.abs(ptsB[i].x) < 1e-3 && Math.abs(Math.abs(y) - 3) < 1e-3) keep.push(...(y > 0 ? run(1, 1, -1) : run(-1, -1, 1))); }
       out.length = 0; out.push(...keep);
     }
