@@ -32,7 +32,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 #burg{display:none}
-@media(max-width:1440px){
+@media(max-width:1200px){
   #burg{display:flex;align-items:center;gap:9px;flex:none;margin-left:auto;height:40px;padding:0 14px 0 12px;border-radius:999px;border:1px solid #ffffff40;background:#0c0a18cc;color:var(--c,#e8e2d0);font:500 15px/1 Inter,sans-serif;cursor:pointer;backdrop-filter:blur(4px);max-width:46vw}
   #burgName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #burg .bars,#burg .bars::before,#burg .bars::after{display:block;width:16px;height:2px;border-radius:2px;background:currentColor;position:relative;transition:transform .2s,opacity .2s}
@@ -55,10 +55,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 header{position:fixed;inset:0 0 auto 0;z-index:5;display:flex;align-items:flex-start;gap:12px;padding:8px 14px;background:linear-gradient(#04050cf2 55%,#04050c00)}
 .brand{display:flex;align-items:center;gap:10px;font:24px/1 Silkscreen,monospace;color:#fff;background:none;border:0;cursor:pointer;padding:8px 6px;flex:none}
 #avatar{width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 1px #ffffff30,0 0 10px #6a9cff40}
-nav{display:flex;flex-wrap:wrap;gap:2px 4px;flex:1;padding-top:2px}
+nav{display:flex;flex-wrap:wrap;gap:2px 1px;flex:1;padding-top:6px}
 @media(max-width:600px){nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 85%,transparent)}nav::-webkit-scrollbar{display:none}.brand{font-size:20px}}
 nav::-webkit-scrollbar{display:none}
-nav button{flex:none;background:none;border:0;border-radius:999px;padding:6px 12px;min-height:36px;color:var(--c);opacity:.78;cursor:pointer;font-size:15px;white-space:nowrap;transition:opacity .2s,background .2s}
+nav button{flex:none;background:none;border:0;border-radius:999px;padding:4px 8px;min-height:28px;color:var(--c);opacity:.78;cursor:pointer;font-size:13px;letter-spacing:.01em;white-space:nowrap;transition:opacity .2s,background .2s}
 #snd{flex:none;margin-left:auto;align-self:flex-start;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff40;background:#0c0a18cc;color:var(--dim);font:500 17px/1 Inter,sans-serif;cursor:pointer;backdrop-filter:blur(4px);opacity:.75}
 #snd[aria-pressed=true]{color:var(--gold);border-color:var(--gold);opacity:1;box-shadow:0 0 12px #d9b45a55}
 #snd:hover{opacity:1}
