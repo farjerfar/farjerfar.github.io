@@ -375,7 +375,7 @@ function crt() {
   const ready = gifCache[url] || (gifCache[url] = fetch(url).then(r => r.arrayBuffer()).then(decodeGif));
   ready.then(G => {
     if (!G.frames.length) throw 0;
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); let shown = -1; const t0 = performance.now();
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); let shown = -1, chk = 0, bad = 0; const t0 = performance.now(), rp = new Uint8Array(4);
     const frame = ts => {
       if (id !== crtRun || !cv.isConnected || panel.hidden) return;
       if (gl.isContextLost()) { cv.remove(); return; }
@@ -384,12 +384,22 @@ function crt() {
       let e = (ts - t0) % G.total, i = 0; while (i < G.frames.length - 1 && e >= G.frames[i].d) { e -= G.frames[i].d; i++; }
       if (i !== shown) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, G.W, G.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(G.frames[i].px.buffer)); shown = i; }
       gl.viewport(0, 0, W, H); gl.uniform2f(uS, G.W, G.H); gl.uniform2f(uR, W, H); gl.uniform1f(uT, ts / 1000);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawn = true;
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawn = true; cv._last = performance.now();
+      // health check now and then: if the source has light in the middle but the glass reads black, the CRT is broken, so show the plain GIF
+      if (++chk % 45 === 1) { const q = G.frames[i].px, o = ((G.H >> 1) * G.W + (G.W >> 1)) * 4, lit = q[o] + q[o + 1] + q[o + 2] > 60;
+        if (lit) { gl.readPixels(W >> 1, H >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rp); if (rp[0] + rp[1] + rp[2] < 6) { if (++bad >= 2) { cv.remove(); return; } } else bad = 0; } }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }).catch(() => cv.remove());
 }
+// watchdog while a panel is open: a stalled or dead CRT layer is dropped, and a GIF that failed to load (e.g. after the computer slept) is fetched again
+setInterval(() => {
+  if (panel.hidden || document.hidden) return;
+  const cv = $('#pbody .crt'), img = $('#pbody .shot');
+  if (cv && (cv._last ? performance.now() - cv._last > 2500 : false)) cv.remove();
+  if (img && img.complete && !img.naturalWidth) { const u = img.getAttribute('src').split('?')[0]; img.src = u + '?r=' + Date.now(); }
+}, 2000);
 // a tab coming back (restored, or from the back/forward cache) gets a fresh CRT run
 addEventListener('pageshow', () => { if (!panel.hidden) crt(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !panel.hidden) crt(); });
