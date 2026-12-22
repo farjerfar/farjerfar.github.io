@@ -1457,6 +1457,16 @@ function makeShip(T, env, lin, glowTex) {
     const yy = Math.min(ay, 3), [c1, w1] = geom(yy), g = Math.min(1, (3 - yy) / .6), gs = g * g * (3 - 2 * g);
     return [c1 + s * (w1 + .14 * gs), sg * (yy + (ay > 3 ? 0 : 0))];
   };
+  // the rim's actual line at mid-depth (one hull vertex per outline point), taken before the horns are narrowed and narrowed the same way,
+  // so the seam of light can follow the gold exactly, tips included
+  const rimLine = [];
+  { const ps = geo.attributes.position, raw = sh.extractPoints(16).shape, pts = [];
+    raw.forEach(q => { const l = pts[pts.length - 1]; if (!l || l.distanceTo(q) > 1e-4) pts.push(q); });
+    if (pts[0].distanceTo(pts[pts.length - 1]) < 1e-4) pts.pop();
+    pts.forEach(q => { let best = null, bd = 1e9;
+      for (let k = 0; k < ps.count; k++) { if (Math.abs(ps.getZ(k)) > 1e-3) continue; const d = (ps.getX(k) - q.x) ** 2 + (ps.getY(k) - q.y) ** 2; if (d < bd) { bd = d; best = [ps.getX(k), ps.getY(k)]; } }
+      rimLine.push(tipFix(best[0], best[1])); });
+  }
   { const ps = geo.attributes.position; for (let k = 0; k < ps.count; k++) { const [x, y] = tipFix(ps.getX(k), ps.getY(k)); ps.setXY(k, x, y); } }
   { // the horns thin out toward their tips, front to back as well, so each one ends in a true point in every direction
     const ps = geo.attributes.position;
@@ -1472,34 +1482,11 @@ function makeShip(T, env, lin, glowTex) {
     const hp = geo.attributes.position, raw = sh.extractPoints(16).shape, ptsB = [];
     raw.forEach(q => { const l = ptsB[ptsB.length - 1]; if (!l || l.distanceTo(q) > 1e-4) ptsB.push(q); });
     if (ptsB[0].distanceTo(ptsB[ptsB.length - 1]) < 1e-4) ptsB.pop();
-    const out = [], M = ptsB.length, bev = .14 + .03;
-    for (let i = 0; i < M; i++) {
-      const pv = ptsB[(i - 1 + M) % M], q = ptsB[i], nx = ptsB[(i + 1) % M];
-      const v1 = q.clone().sub(pv).normalize(), v2 = nx.clone().sub(q).normalize(), n1 = new T.Vector2(v1.y, -v1.x), n2 = new T.Vector2(v2.y, -v2.x);
-      const mt = n1.clone().add(n2).normalize(), raw2 = 1 / Math.max(.05, mt.dot(n1));
-      if (raw2 < 1.6) { out.push(new T.Vector3(q.x + mt.x * bev * raw2, q.y + mt.y * bev * raw2, 0)); continue; }
-      // a sharp point: go round the tip the hull actually has, measured from its own vertices at mid-depth
-      let best = null, bd = -1e9;
-      for (let k = 0; k < hp.count; k++) { if (Math.abs(hp.getZ(k)) > .01) continue; const dx = hp.getX(k) - q.x, dy = hp.getY(k) - q.y; if (dx * dx + dy * dy > 2.5) continue;
-        const s2 = dx * mt.x + dy * mt.y; if (s2 > bd) { bd = s2; best = [hp.getX(k), hp.getY(k)]; } }
-      out.push(new T.Vector3(best[0] + mt.x * .04, best[1] + mt.y * .04, 0));
-    }
-    // light bleeding through the seam: a hair-thin bright line where the two halves meet, a short glow fading out over the gold on
-    // either side, and a faint spill of light leaving the crack. No tube: everything lies flat on the rim.
-    { // near the horns, trace the seam along the narrowed tips themselves: up the outer rim, round the point, down the inner rim
-      const edge = (h, side) => { const xo = Math.sqrt(Math.max(0, 9 - h * h)), xi = -IC + Math.sqrt(Math.max(0, IR * IR - h * h)), c = (xo + xi) / 2, w = Math.max(0, xo - xi) / 2,
-        g = Math.min(1, (3 - h) / .6), gs = g * g * (3 - 2 * g); return c + side * ((w + .14 * gs) * (1.15 + .1 * Math.min(1, (h - 2.4) / .25)) + .07); };   // the narrowed rim sits at about 1.15 to 1.25 of the half-width
-      const run = (sg, first, second) => { const r = []; const K = 10;
-        for (let j = 0; j <= K; j++) { const h = 2.4 + .6 * j / K; if (j < K) r.push(new T.Vector3(edge(h, first), sg * h, 0)); }
-        r.push(new T.Vector3(0, sg * 3.02, 0));
-        for (let j = K - 1; j >= 0; j--) { const h = 2.4 + .6 * j / K; r.push(new T.Vector3(edge(h, second), sg * h, 0)); }
-        return r; };
-      const keep = [];
-      for (let i = 0; i < M; i++) { const y = ptsB[i].y;
-        if (Math.abs(y) < 2.4 && Math.abs(out[i].y) < 2.36) { keep.push(out[i]); continue; }
-        if (Math.abs(ptsB[i].x) < 1e-3 && Math.abs(Math.abs(y) - 3) < 1e-3) keep.push(...(y > 0 ? run(1, 1, -1) : run(-1, -1, 1))); }
-      out.length = 0; out.push(...keep);
-    }
+    // the seam follows the rim line itself, a hair outside the gold
+    const rl = []; rimLine.forEach(([x, y]) => { const l = rl[rl.length - 1]; if (!l || Math.hypot(l[0] - x, l[1] - y) > 1e-3) rl.push([x, y]); });
+    if (Math.hypot(rl[0][0] - rl[rl.length - 1][0], rl[0][1] - rl[rl.length - 1][1]) < 1e-3) rl.pop();
+    const out = rl.map(([x, y], i) => { const a = rl[(i - 1 + rl.length) % rl.length], b = rl[(i + 1) % rl.length], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+      return new T.Vector3(x + ty / l * .03, y - tx / l * .03, 0); });
     const curve = new T.CatmullRomCurve3(out, true, 'centripetal'), NS = 400, pts2 = curve.getSpacedPoints(NS);
     const grad = (stops) => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'), g2 = x.createLinearGradient(0, 0, 0, 64);
       stops.forEach(([o, a]) => g2.addColorStop(o, `rgba(255,255,255,${a})`)); x.fillStyle = g2; x.fillRect(0, 0, 4, 64); return new T.CanvasTexture(c); };
