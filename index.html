@@ -1098,7 +1098,9 @@ W.forEach((w, i) => {
       inv.forEach(a => a.alive && blit(SPR[a.t][frame], Math.round(a.x), Math.round(a.y), COLS[a.c]));
       if (!flash || flash % 2) blit(SHIP, Math.round(hero.x - 4), hero.y, '#ffffff');
       x.fillStyle = '#d8f4ff'; shots.forEach(s2 => x.fillRect(s2.x, s2.y, 1, 3));
-      x.fillStyle = '#ff7ae8'; bombs.forEach(b => { x.fillRect(b.x, b.y, 1, 2); x.fillRect(b.x + ((b.y >> 1) & 1 ? 1 : -1), b.y + 2, 1, 1); });
+      bombs.forEach(b => {          // falling bombs: a flickering squiggle of a trail on top, a bright arrowhead pointing down
+        x.fillStyle = 'rgba(255,122,232,.55)'; x.fillRect(b.x + ((b.y >> 1) & 1 ? 1 : -1), b.y - 1, 1, 1); x.fillRect(b.x, b.y, 1, 1);
+        x.fillStyle = '#ff7ae8'; x.fillRect(b.x, b.y + 1, 1, 2); x.fillRect(b.x - 1, b.y + 3, 1, 1); x.fillRect(b.x + 1, b.y + 3, 1, 1); x.fillRect(b.x, b.y + 4, 1, 1); });
       sparks.forEach(p2 => { x.fillStyle = p2.c; x.fillRect(Math.round(p2.x), Math.round(p2.y), 1, 1); });
       x.fillStyle = 'rgba(22,230,255,.85)'; x.font = '7px monospace'; x.fillText('WAVE ' + wave, 4, CH - 3);
       x.fillStyle = 'rgba(0,0,0,.35)'; for (let y = 1; y < CH; y += 2) x.fillRect(0, y, CW, 1);      // scanlines
